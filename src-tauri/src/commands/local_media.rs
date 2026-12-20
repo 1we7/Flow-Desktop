@@ -112,15 +112,8 @@ pub async fn local_media_library(
     })
 }
 
-/// Asks the person for a folder and adds it. `None` when they cancel the dialog.
-#[tauri::command]
-pub async fn local_media_add_folder(
-    title: String,
-    exclude: bool,
-    app: AppHandle,
-    pool: State<'_, SqlitePool>,
-    scanner: State<'_, Arc<LocalMediaScanner>>,
-) -> Result<Option<String>, ErrorResponse> {
+#[cfg(desktop)]
+async fn pick_folder(app: &AppHandle, title: String) -> Result<Option<PathBuf>, ErrorResponse> {
     let (sender, receiver) = tokio::sync::oneshot::channel();
     app.dialog()
         .file()
@@ -132,7 +125,27 @@ pub async fn local_media_add_folder(
         .await
         .map_err(|error| AppError::Internal(error.to_string()))
         .map_err(ErrorResponse::from)?;
-    let Some(picked) = picked.and_then(|folder| folder.into_path().ok()) else {
+    Ok(picked.and_then(|folder| folder.into_path().ok()))
+}
+
+/// The system dialog can only pick files on iOS, which cannot hand an app a whole folder path.
+#[cfg(not(desktop))]
+async fn pick_folder(_app: &AppHandle, _title: String) -> Result<Option<PathBuf>, ErrorResponse> {
+    Err(ErrorResponse::from(AppError::Internal(
+        "Adding a library folder is not available on this device".to_string(),
+    )))
+}
+
+/// Asks the person for a folder and adds it. `None` when they cancel the dialog.
+#[tauri::command]
+pub async fn local_media_add_folder(
+    title: String,
+    exclude: bool,
+    app: AppHandle,
+    pool: State<'_, SqlitePool>,
+    scanner: State<'_, Arc<LocalMediaScanner>>,
+) -> Result<Option<String>, ErrorResponse> {
+    let Some(picked) = pick_folder(&app, title).await? else {
         return Ok(None);
     };
     let role = if exclude {
