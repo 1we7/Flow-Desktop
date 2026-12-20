@@ -19,9 +19,11 @@ private final class GlassTabBar: UITabBar {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        if abs(bounds.height - lastHeight) > 0.5 {
-            lastHeight = bounds.height
-            onHeightChange?(bounds.height)
+        // Report the area the web view cannot use: the bar plus the home indicator below it.
+        let occupied = bounds.height + (superview?.safeAreaInsets.bottom ?? 0)
+        if abs(occupied - lastHeight) > 0.5 {
+            lastHeight = occupied
+            onHeightChange?(occupied)
         }
     }
 }
@@ -64,7 +66,8 @@ final class FlowTabBar: NSObject, UITabBarDelegate {
         NSLayoutConstraint.activate([
             bar.leadingAnchor.constraint(equalTo: host.leadingAnchor),
             bar.trailingAnchor.constraint(equalTo: host.trailingAnchor),
-            bar.bottomAnchor.constraint(equalTo: host.bottomAnchor),
+            // Above the home indicator, not over it: the glass stays native, but nothing is clipped.
+            bar.bottomAnchor.constraint(equalTo: host.safeAreaLayoutGuide.bottomAnchor),
         ])
     }
 
@@ -83,9 +86,10 @@ final class FlowTabBar: NSObject, UITabBarDelegate {
 
     /// The bar's height before its first layout pass is 0, so ask it how tall it wants to be.
     private func currentHeight() -> CGFloat {
-        if bar.bounds.height > 0 { return bar.bounds.height }
+        let safeBottom = bar.superview?.safeAreaInsets.bottom ?? 0
+        if bar.bounds.height > 0 { return bar.bounds.height + safeBottom }
         let width = bar.superview?.bounds.width ?? UIScreen.main.bounds.width
-        return bar.sizeThatFits(CGSize(width: width, height: 0)).height
+        return bar.sizeThatFits(CGSize(width: width, height: 0)).height + safeBottom
     }
 
     func tabBar(_ tabBar: UITabBar, didSelect item: UITabBarItem) {

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, FastForward, Rewind } from "lucide-react";
 
+import { PLAYER_MENU_ATTR, PLAYER_MENU_OWNER_ATTR } from "../../lib/playerMenuDismiss";
 import { interfaceDir } from "../../lib/direction";
 import { getString } from "../../lib/i18n/index";
 import type { PlaybackRate } from "../../store/usePlayerStore";
@@ -86,8 +87,9 @@ export function SpeedButton({ rate, options, onSelect, onOpenChange }: SpeedButt
           title={getString("player_menu_speed")}
           aria-haspopup="menu"
           aria-expanded={open}
+          {...{ [PLAYER_MENU_OWNER_ATTR]: "" }}
           onClick={() => setOpenedBy((current) => (current === "click" ? null : "click"))}
-          className="flex h-7 items-center rounded-full px-2 text-xs font-bold tabular-nums text-chrome-white hover:bg-chrome-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="touch-hit flex h-7 items-center rounded-full px-2 text-xs font-bold tabular-nums text-chrome-white hover:bg-chrome-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           {`${rate}x`}
         </button>
@@ -97,6 +99,7 @@ export function SpeedButton({ rate, options, onSelect, onOpenChange }: SpeedButt
             <span
               role="menu"
               aria-label={getString("player_menu_speed")}
+              {...{ [PLAYER_MENU_ATTR]: "" }}
               dir={interfaceDir()}
               className="flex max-h-72 w-32 flex-col overflow-y-auto rounded-xl border border-chrome-white/10 bg-chrome-popover/95 p-1.5 text-chrome-white shadow-2xl select-scrollbar-hidden animate-fade-in"
             >

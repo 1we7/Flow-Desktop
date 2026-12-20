@@ -131,26 +131,64 @@ pub async fn upsert_download(
     Ok(replaced)
 }
 
+/// On iOS the app container's UUID changes after a restore or a reinstall, so the absolute path
+/// stored with a download ends up pointing at a container that no longer exists, while the file
+/// itself is still in the current `Documents/`. Re-roots such a path under `documents`.
+/// A path that still exists, or has no `Documents` folder in it, is left alone.
+pub(crate) fn rebase_into_documents(stored: &str, documents: &std::path::Path) -> Option<std::path::PathBuf> {
+    if std::path::Path::new(stored).exists() {
+        return None;
+    }
+    let normalized = stored.replace('\\', "/");
+    let (_, tail) = normalized.rsplit_once("/Documents/")?;
+    if tail.is_empty() {
+        return None;
+    }
+    let rebased = tail.split('/').fold(documents.to_path_buf(), |path, part| path.join(part));
+    (rebased != std::path::Path::new(stored)).then_some(rebased)
+}
+
+#[cfg(target_os = "ios")]
+fn fix_moved_container(records: &mut [DownloadRecord]) {
+    let Some(documents) = crate::ios_files::documents_directory() else {
+        return;
+    };
+    for record in records {
+        if let Some(rebased) = rebase_into_documents(&record.file_path, &documents) {
+            if rebased.exists() {
+                record.file_path = rebased.to_string_lossy().into_owned();
+            }
+        }
+    }
+}
+
+#[cfg(not(target_os = "ios"))]
+fn fix_moved_container(_records: &mut [DownloadRecord]) {}
+
 pub async fn downloads_for_collection(
     pool: &SqlitePool,
     collection_db_id: i64,
 ) -> AppResult<Vec<DownloadRecord>> {
     let pool = crate::db::device::pool(pool);
     let query = format!("SELECT {SELECT_COLUMNS} FROM downloads WHERE collection_db_id = ?");
-    sqlx::query_as::<_, DownloadRecord>(AssertSqlSafe(query))
+    let mut records = sqlx::query_as::<_, DownloadRecord>(AssertSqlSafe(query))
         .bind(collection_db_id)
         .fetch_all(pool)
         .await
-        .map_err(AppError::from)
+        .map_err(AppError::from)?;
+    fix_moved_container(&mut records);
+    Ok(records)
 }
 
 pub async fn list_downloads(pool: &SqlitePool) -> AppResult<Vec<DownloadRecord>> {
     let pool = crate::db::device::pool(pool);
     let query = format!("SELECT {SELECT_COLUMNS} FROM downloads ORDER BY created_at DESC, id DESC");
-    sqlx::query_as::<_, DownloadRecord>(AssertSqlSafe(query))
+    let mut records = sqlx::query_as::<_, DownloadRecord>(AssertSqlSafe(query))
         .fetch_all(pool)
         .await
-        .map_err(AppError::from)
+        .map_err(AppError::from)?;
+    fix_moved_container(&mut records);
+    Ok(records)
 }
 
 /// The newest saved download of a `video_id` among `kinds`; offline playback
@@ -169,7 +207,9 @@ pub async fn download_by_video_id(
     for kind in kinds {
         statement = statement.bind(*kind);
     }
-    statement.fetch_optional(pool).await.map_err(AppError::from)
+    let mut record = statement.fetch_optional(pool).await.map_err(AppError::from)?;
+    fix_moved_container(record.as_mut_slice());
+    Ok(record)
 }
 
 pub async fn downloads_by_ids(pool: &SqlitePool, ids: &[i64]) -> AppResult<Vec<DownloadRecord>> {
@@ -183,7 +223,9 @@ pub async fn downloads_by_ids(pool: &SqlitePool, ids: &[i64]) -> AppResult<Vec<D
     for id in ids {
         statement = statement.bind(id);
     }
-    statement.fetch_all(pool).await.map_err(AppError::from)
+    let mut records = statement.fetch_all(pool).await.map_err(AppError::from)?;
+    fix_moved_container(&mut records);
+    Ok(records)
 }
 
 pub async fn delete_downloads(pool: &SqlitePool, ids: &[i64]) -> AppResult<()> {
@@ -223,6 +265,28 @@ pub async fn downloaded_video_ids(pool: &SqlitePool) -> AppResult<Vec<String>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_path_from_a_vanished_ios_container_is_rebased_into_documents() {
+        let rebased = rebase_into_documents(
+            "/var/mobile/Containers/Data/Application/OLD-UUID/Documents/Flow/Clip.mp4",
+            std::path::Path::new("/var/mobile/Containers/Data/Application/NEW-UUID/Documents"),
+        );
+        assert_eq!(
+            rebased,
+            Some(std::path::PathBuf::from(
+                "/var/mobile/Containers/Data/Application/NEW-UUID/Documents/Flow/Clip.mp4"
+            ))
+        );
+    }
+
+    #[test]
+    fn paths_that_exist_or_live_elsewhere_are_not_touched() {
+        let documents = std::path::Path::new("/new/Documents");
+        assert_eq!(rebase_into_documents("/tmp", documents), None);
+        assert_eq!(rebase_into_documents("/music/Song.m4a", documents), None);
+        assert_eq!(rebase_into_documents("/old/Documents/", documents), None);
+    }
 
     async fn pool() -> SqlitePool {
         let pool = sqlx::sqlite::SqlitePoolOptions::new()

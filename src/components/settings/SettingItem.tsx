@@ -24,13 +24,13 @@ function cx(...parts: Array<string | false | null | undefined>): string {
 export function SettingItem({ title, description, disabled = false, icon, onSelect, titleClassName, children }: SettingItemProps) {
   const isNew = useNewSettingLabels().has(title);
   const row = cx(
-    'flex justify-between items-center px-5 py-4 transition-colors duration-200 ease-out',
+    'flex justify-between items-center px-5 py-4 transition-colors duration-200 ease-out max-md:flex-wrap max-md:gap-y-3',
     disabled ? 'opacity-50' : 'hover:bg-surface-row-hover'
   );
   const content = (
     <>
       {icon && <span className="me-3 shrink-0 text-chrome-neutral-400">{icon}</span>}
-      <div className="flex-1 min-w-0 me-4">
+      <div className="flex-1 min-w-0 me-4 max-md:basis-40">
         <div className={cx('flex items-center gap-2 text-sm font-medium', titleClassName ?? 'text-chrome-neutral-200')}>
           {title}
           {isNew && (

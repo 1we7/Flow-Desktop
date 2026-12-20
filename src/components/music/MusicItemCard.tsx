@@ -399,7 +399,7 @@ function SquareCard({
               type="button"
               aria-label={getString('music_more_options')}
               onClick={menu.openMenuFromDots}
-              className="grid h-9 w-9 place-items-center rounded-full bg-chrome-black/80 text-chrome-white opacity-0 transition-all duration-200 ease-out hover:bg-chrome-black group-hover:opacity-100"
+              className="touch-visible grid h-9 w-9 place-items-center rounded-full bg-chrome-black/80 text-chrome-white opacity-0 transition-all duration-200 ease-out hover:bg-chrome-black group-hover:opacity-100"
             >
               <MoreVertical className="h-4 w-4" />
             </button>

@@ -15,6 +15,39 @@ pub fn resolve_destination_directory(
     media_kind: DownloadMediaKind,
     custom_directory: Option<&str>,
 ) -> Result<PathBuf, ErrorResponse> {
+    Ok(flow_downloads_path(&resolve_default_base(
+        app,
+        media_kind,
+        custom_directory,
+    )?))
+}
+
+fn flow_downloads_path(base: &Path) -> PathBuf {
+    base.join("Flow")
+}
+
+/// iOS exposed through Tauri's path resolver still uses the desktop `dirs` implementation,
+/// which resolves to `$HOME/Movies` and is invisible to the Files app. Use the app's Documents
+/// directory instead: it is the one surfaced by `UIFileSharingEnabled`.
+#[cfg(target_os = "ios")]
+fn resolve_default_base(
+    app: &AppHandle,
+    _media_kind: DownloadMediaKind,
+    _custom_directory: Option<&str>,
+) -> Result<PathBuf, ErrorResponse> {
+    app.path()
+        .document_dir()
+        .ok()
+        .or_else(|| crate::ios_files::documents_directory())
+        .ok_or_else(|| download_error("Could not resolve the iOS Documents folder"))
+}
+
+#[cfg(not(target_os = "ios"))]
+fn resolve_default_base(
+    app: &AppHandle,
+    media_kind: DownloadMediaKind,
+    custom_directory: Option<&str>,
+) -> Result<PathBuf, ErrorResponse> {
     if let Some(custom) = custom_directory
         .map(str::trim)
         .filter(|value| !value.is_empty())
@@ -30,16 +63,14 @@ pub fn resolve_destination_directory(
 
     // A portable copy keeps downloads in its own folder.
     if let Some(downloads) = crate::portable::downloads() {
-        return Ok(downloads.join("Flow"));
+        return Ok(downloads);
     }
-    let base = match media_kind {
+    match media_kind {
         DownloadMediaKind::Video => app.path().video_dir(),
         DownloadMediaKind::Music | DownloadMediaKind::Audio => app.path().audio_dir(),
     }
     .or_else(|_| app.path().download_dir())
-    .map_err(|error| download_error(format!("Could not resolve a download folder: {error}")))?;
-
-    Ok(base.join("Flow"))
+    .map_err(|error| download_error(format!("Could not resolve a download folder: {error}")))
 }
 
 /// The file name (without extension): `Artist - Title` for a song, `NN - Title`
@@ -132,8 +163,16 @@ pub fn available_file_path(
 
 #[cfg(test)]
 mod tests {
-    use super::{DownloadMediaKind, MAX_STEM_BYTES, download_file_stem, sanitize_file_stem};
+    use super::{DownloadMediaKind, MAX_STEM_BYTES, download_file_stem, flow_downloads_path, sanitize_file_stem};
     use crate::commands::downloads::tags::DownloadTags;
+
+    #[test]
+    fn downloads_live_in_a_flow_folder_inside_the_base_directory() {
+        assert_eq!(
+            flow_downloads_path(std::path::Path::new("/Documents")),
+            std::path::PathBuf::from("/Documents/Flow")
+        );
+    }
 
     #[test]
     fn sanitizes_cross_platform_file_names() {

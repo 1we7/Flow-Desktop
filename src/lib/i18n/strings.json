@@ -2079,6 +2079,7 @@
   "settings_video_download_folder": "Video Download Folder",
   "settings_music_download_folder": "Music Download Folder",
   "settings_thumbnail_download_folder": "Thumbnail Folder",
+  "settings_ios_download_folder": "Documents/Flow (visible in Files)",
   "settings_system_default_videos": "System default (Videos)",
   "settings_system_default_music": "System default (Music)",
   "settings_system_default_pictures": "System default (Pictures)",

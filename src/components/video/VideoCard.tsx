@@ -770,7 +770,7 @@ function VideoCardComponent({
         <div className="absolute end-0 top-0.5">
           <button
             onClick={openMenuFromDots}
-            className="rounded-full p-1 text-chrome-neutral-500 opacity-0 transition duration-150 ease-out hover:bg-chrome-neutral-800 hover:text-chrome-neutral-200 group-hover:opacity-100"
+            className="touch-hit touch-visible rounded-full p-1 text-chrome-neutral-500 opacity-0 transition duration-150 ease-out hover:bg-chrome-neutral-800 hover:text-chrome-neutral-200 group-hover:opacity-100"
           >
             <MoreVertical size={18} />
           </button>
@@ -923,7 +923,7 @@ function VideoCardComponent({
           <button
             type="button"
             onClick={openMenuFromDots}
-            className="mt-0.5 rounded-full p-1 text-chrome-neutral-500 opacity-0 transition duration-150 ease-out hover:bg-chrome-neutral-800 hover:text-chrome-neutral-200 group-hover:opacity-100"
+            className="touch-hit touch-visible mt-0.5 rounded-full p-1 text-chrome-neutral-500 opacity-0 transition duration-150 ease-out hover:bg-chrome-neutral-800 hover:text-chrome-neutral-200 group-hover:opacity-100"
           >
             <MoreVertical size={18} />
           </button>
@@ -1052,7 +1052,7 @@ function VideoCardComponent({
         <div className="relative shrink-0">
           <button
             onClick={openMenuFromDots}
-            className="p-1 rounded-full text-chrome-zinc-500 hover:text-chrome-zinc-200 hover:bg-chrome-zinc-800 opacity-0 group-hover:opacity-100 transition duration-150 ease-out mt-0.5"
+            className="touch-hit touch-visible p-1 rounded-full text-chrome-zinc-500 hover:text-chrome-zinc-200 hover:bg-chrome-zinc-800 opacity-0 group-hover:opacity-100 transition duration-150 ease-out mt-0.5"
           >
             <MoreVertical size={18} />
           </button>

@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   canAutoHidePlayerChrome,
   controlsHideDelayMs,
+  IOS_CONTROLS_HIDE_DELAY_MS,
   PLAYER_CHROME_HIDE_DELAY_MS,
+  shouldHideControlsOnPointerLeave,
   shouldPinPlayerChrome,
   type PlayerChromeConditions,
 } from "./playerChrome";
@@ -74,5 +76,44 @@ describe("controlsHideDelayMs", () => {
   it("keeps today's delay when nothing or something unknown is stored", () => {
     expect(controlsHideDelayMs(undefined)).toBe(PLAYER_CHROME_HIDE_DELAY_MS);
     expect(controlsHideDelayMs("instant")).toBe(PLAYER_CHROME_HIDE_DELAY_MS);
+  });
+
+  it("gives iOS five idle seconds with the default setting", () => {
+    expect(controlsHideDelayMs(undefined, true)).toBe(IOS_CONTROLS_HIDE_DELAY_MS);
+    expect(controlsHideDelayMs("standard", true)).toBe(IOS_CONTROLS_HIDE_DELAY_MS);
+    expect(controlsHideDelayMs("quick", true)).toBe(1000);
+    expect(controlsHideDelayMs("relaxed", true)).toBe(4000);
+  });
+});
+
+describe("shouldHideControlsOnPointerLeave", () => {
+  it("hides for a mouse leaving the player", () => {
+    expect(shouldHideControlsOnPointerLeave({
+      pointerType: "mouse", isIos: false, menuOpen: false, scrubbing: false,
+    })).toBe(true);
+  });
+
+  it("ignores the pointerleave WebKit fires when a touch ends", () => {
+    expect(shouldHideControlsOnPointerLeave({
+      pointerType: "touch", isIos: false, menuOpen: false, scrubbing: false,
+    })).toBe(false);
+    expect(shouldHideControlsOnPointerLeave({
+      pointerType: "touch", isIos: true, menuOpen: false, scrubbing: false,
+    })).toBe(false);
+    expect(shouldHideControlsOnPointerLeave({
+      pointerType: "mouse", isIos: true, menuOpen: false, scrubbing: false,
+    })).toBe(false);
+  });
+
+  it("never hides beneath an open menu or during a scrub", () => {
+    expect(shouldHideControlsOnPointerLeave({
+      pointerType: "mouse", isIos: false, menuOpen: true, scrubbing: false,
+    })).toBe(false);
+    expect(shouldHideControlsOnPointerLeave({
+      pointerType: "mouse", isIos: false, menuOpen: false, scrubbing: true,
+    })).toBe(false);
+    expect(shouldHideControlsOnPointerLeave({
+      pointerType: "mouse", isIos: true, menuOpen: true, scrubbing: false,
+    })).toBe(false);
   });
 });

@@ -21,6 +21,9 @@
 
 export const PLAYER_CHROME_HIDE_DELAY_MS = 2400;
 
+/** On touch screens there is no cursor to follow: five idle seconds, as in YouTube's mobile player. */
+export const IOS_CONTROLS_HIDE_DELAY_MS = 5000;
+
 /** How soon the controls hide once the pointer stops, picked in Settings (#958). */
 export type ControlsHideDelay = "quick" | "standard" | "relaxed";
 
@@ -32,9 +35,32 @@ const HIDE_DELAY_MS: Record<ControlsHideDelay, number> = {
   relaxed: 4000,
 };
 
-export function controlsHideDelayMs(value: string | undefined): number {
+export function controlsHideDelayMs(value: string | undefined, isIos = false): number {
   const delay = CONTROLS_HIDE_DELAYS.find((option) => option === value) ?? "standard";
+  if (isIos && delay === "standard") return IOS_CONTROLS_HIDE_DELAY_MS;
   return HIDE_DELAY_MS[delay];
+}
+
+export type PointerLeavePolicy = {
+  pointerType: string;
+  isIos: boolean;
+  menuOpen: boolean;
+  scrubbing: boolean;
+};
+
+/**
+ * A touch pointer is destroyed when the finger lifts, which makes WebKit fire `pointerleave` on
+ * the player even though the finger never left it. Hiding on that event dropped the controls (and
+ * everything under an open menu) in the middle of a tap. Only a mouse genuinely leaves the player.
+ */
+export function shouldHideControlsOnPointerLeave({
+  pointerType,
+  isIos,
+  menuOpen,
+  scrubbing,
+}: PointerLeavePolicy): boolean {
+  if (menuOpen || scrubbing) return false;
+  return !isIos && pointerType !== "touch";
 }
 
 export type PlayerChromeConditions = {

@@ -8,6 +8,18 @@ import { useLayoutEffect, type RefObject } from "react";
  */
 export const BOTTOM_INSET_VAR = "--app-bottom-inset";
 
+/**
+ * Height of the native iOS tab bar (home indicator included), written by `IosTabBridge` only.
+ * Floating bars and menus stay above it; unlike `--app-bottom-inset` it never includes the bars
+ * that are themselves docked at the bottom, so reading it cannot feed back into their position.
+ */
+export const NATIVE_BAR_INSET_VAR = "--app-native-bar-inset";
+
+export function setNativeBarInset(px: number): void {
+  if (typeof document === "undefined") return;
+  document.documentElement.style.setProperty(NATIVE_BAR_INSET_VAR, `${Math.max(0, Math.round(px))}px`);
+}
+
 /** Android's `flowBottomContentPadding(16.dp)`. */
 const CONTENT_GAP_PX = 16;
 

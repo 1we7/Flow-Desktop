@@ -42,33 +42,37 @@ export function ToggleSwitch({ checked, onChange, disabled }: ToggleSwitchProps)
       onPointerUp={() => setPressed(false)}
       onPointerLeave={() => setPressed(false)}
       onBlur={() => setPressed(false)}
-      className={`relative inline-flex h-8 w-[52px] shrink-0 cursor-pointer items-center rounded-full border-2 px-[2px] transition-colors duration-200 ease-out disabled:cursor-not-allowed disabled:opacity-50 ${
-        checked
-          ? 'border-transparent bg-[var(--color-primary)]'
-          : 'border-chrome-neutral-600 bg-chrome-neutral-800'
-      }`}
+      // The M3 track keeps its exact 52x32 geometry; only the hit target grows
+      // to 44px, so touch users do not have to aim at a 32px strip.
+      className="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-50"
     >
-      <motion.span
-        className={`grid h-6 w-6 place-items-center rounded-full ${
-          checked ? 'bg-on-primary' : 'bg-chrome-neutral-400'
+      <span
+        className={`relative inline-flex h-8 w-[52px] items-center rounded-full border-2 px-[2px] transition-colors duration-200 ease-out ${
+          checked ? 'border-transparent bg-[var(--color-primary)]' : 'border-chrome-neutral-600 bg-chrome-neutral-800'
         }`}
-        animate={{ x: checked ? TRAVEL * inlineSign() : 0, scale: pressed && !disabled ? PRESSED_SCALE : 1 }}
-        transition={reduceMotion ? REDUCED : SPRING}
       >
-        {/* Both icons stay mounted and cross-fade, so neither can pop in late. */}
-        <Check
-          className={`col-start-1 row-start-1 h-4 w-4 text-[var(--color-primary)] transition-all duration-150 ease-out ${
-            checked ? 'scale-100 opacity-100' : 'scale-50 opacity-0'
+        <motion.span
+          className={`grid h-6 w-6 place-items-center rounded-full ${
+            checked ? 'bg-on-primary' : 'bg-chrome-neutral-400'
           }`}
-          strokeWidth={3}
-        />
-        <X
-          className={`col-start-1 row-start-1 h-4 w-4 text-chrome-neutral-800 transition-all duration-150 ease-out ${
-            checked ? 'scale-50 opacity-0' : 'scale-100 opacity-100'
-          }`}
-          strokeWidth={3}
-        />
-      </motion.span>
+          animate={{ x: checked ? TRAVEL * inlineSign() : 0, scale: pressed && !disabled ? PRESSED_SCALE : 1 }}
+          transition={reduceMotion ? REDUCED : SPRING}
+        >
+          {/* Both icons stay mounted and cross-fade, so neither can pop in late. */}
+          <Check
+            className={`col-start-1 row-start-1 h-4 w-4 text-[var(--color-primary)] transition-all duration-150 ease-out ${
+              checked ? 'scale-100 opacity-100' : 'scale-50 opacity-0'
+            }`}
+            strokeWidth={3}
+          />
+          <X
+            className={`col-start-1 row-start-1 h-4 w-4 text-chrome-neutral-800 transition-all duration-150 ease-out ${
+              checked ? 'scale-50 opacity-0' : 'scale-100 opacity-100'
+            }`}
+            strokeWidth={3}
+          />
+        </motion.span>
+      </span>
     </button>
   );
 }

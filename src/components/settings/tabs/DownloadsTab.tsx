@@ -13,7 +13,7 @@ import { isSettingDisabledUntilWired } from '../../../lib/settings/values';
 import { autoCodec } from '../../../lib/downloadOptions';
 import { useDownloadRecovery } from '../../../lib/useDownloadRecovery';
 import { Button } from '../../ui/Button';
-import { IS_MACOS_RUNTIME } from '../../../lib/platform';
+import { IS_IOS_RUNTIME, IS_MACOS_RUNTIME } from '../../../lib/platform';
 import { qualityTier } from '../../../lib/qualityTier';
 
 const DOWNLOAD_QUALITY_OPTIONS = [
@@ -53,8 +53,11 @@ export function DownloadsTab() {
   const [autoLiked, setAutoLiked] = useBoolPref(SETTINGS.AUTO_DOWNLOAD_LIKED_MUSIC, false);
   const recovery = useDownloadRecovery();
 
-  const downloadLocationDisabled = isSettingDisabledUntilWired(SETTINGS.DOWNLOAD_LOCATION);
-  const musicDownloadLocationDisabled = isSettingDisabledUntilWired(SETTINGS.MUSIC_DOWNLOAD_LOCATION);
+  // iOS keeps downloads in the app's Documents directory so they appear in the Files app;
+  // a picker path would not survive an app restart without a security-scoped bookmark.
+  const downloadLocationDisabled = isSettingDisabledUntilWired(SETTINGS.DOWNLOAD_LOCATION) || IS_IOS_RUNTIME;
+  const musicDownloadLocationDisabled = isSettingDisabledUntilWired(SETTINGS.MUSIC_DOWNLOAD_LOCATION) || IS_IOS_RUNTIME;
+  const iosFolder = getString('settings_ios_download_folder');
 
   const browseVideoFolder = async () => {
     const path = await pickFolder(getString('settings_video_download_folder'));
@@ -147,13 +150,13 @@ export function DownloadsTab() {
       </SettingsGroup>
 
       <SettingsGroup title={getString('settings_group_storage_paths')}>
-        <SettingItem title={getString('settings_video_download_folder')} description={downloadPath || getString('settings_system_default_videos')} disabled={downloadLocationDisabled}>
+        <SettingItem title={getString('settings_video_download_folder')} description={IS_IOS_RUNTIME ? iosFolder : downloadPath || getString('settings_system_default_videos')} disabled={downloadLocationDisabled}>
           <Button type="button" variant="secondary" size="sm" onClick={browseVideoFolder} disabled={downloadLocationDisabled}>
             <FolderOpen size={14} />
             {getString('settings_browse')}
           </Button>
         </SettingItem>
-        <SettingItem title={getString('settings_music_download_folder')} description={musicPath || getString('settings_system_default_music')} disabled={musicDownloadLocationDisabled}>
+        <SettingItem title={getString('settings_music_download_folder')} description={IS_IOS_RUNTIME ? iosFolder : musicPath || getString('settings_system_default_music')} disabled={musicDownloadLocationDisabled}>
           <Button type="button" variant="secondary" size="sm" onClick={browseMusicFolder} disabled={musicDownloadLocationDisabled}>
             <FolderOpen size={14} />
             {getString('settings_browse')}

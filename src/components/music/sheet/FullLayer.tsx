@@ -184,7 +184,7 @@ export function FullLayer({ offsetX, offsetY }: { offsetX: MotionValue<number>; 
       aria-label={currentTrack.title}
       aria-hidden={!open}
       // While the dock is dragged or the player sinks, the pointer belongs to the dock.
-      className={`absolute top-0 flex h-[calc(100vh-var(--app-titlebar-height))] w-screen flex-col overflow-hidden bg-[var(--player-ground)] outline-none ${open ? "" : "pointer-events-none"}`}
+      className={`ios-safe-pad absolute top-0 flex h-[calc(100vh-var(--app-titlebar-height))] w-screen flex-col overflow-hidden bg-[var(--player-ground)] outline-none ${open ? "" : "pointer-events-none"}`}
       // Screen coordinates, the same in either direction: the card it sits in is placed by them too.
       style={{ ...playerColors.rootStyle, left: 0, x: offsetX, y: offsetY, opacity: groundOpacity }}
       {...(open ? drag : {})}

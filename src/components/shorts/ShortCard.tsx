@@ -224,7 +224,7 @@ export function ShortCard({ short, queue, variant = "grid", finiteQueue = false 
         type="button"
         aria-label={getString("more_options")}
         onClick={openMenuFromDots}
-        className="absolute end-2 top-2 z-10 grid h-8 w-8 place-items-center rounded-full border border-chrome-white/15 bg-chrome-black/80 text-chrome-white opacity-0 transition-colors hover:bg-chrome-black group-hover:opacity-100"
+        className="touch-hit touch-visible absolute end-2 top-2 z-10 grid h-8 w-8 place-items-center rounded-full border border-chrome-white/15 bg-chrome-black/80 text-chrome-white opacity-0 transition-colors hover:bg-chrome-black group-hover:opacity-100"
       >
         <MoreVertical className="h-4 w-4" />
       </button>

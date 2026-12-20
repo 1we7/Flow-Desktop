@@ -57,7 +57,7 @@ export function PinchGridHost() {
   return (
     <div
       role="status"
-      className="pointer-events-none fixed bottom-6 left-1/2 z-[90] flex -translate-x-1/2 items-center gap-2 rounded-full border border-chrome-neutral-800 bg-surface-container px-4 py-2 text-sm font-medium tabular-nums text-chrome-neutral-100 animate-fade-in"
+      className="pointer-events-none fixed bottom-app-chrome left-1/2 z-[90] flex -translate-x-1/2 items-center gap-2 rounded-full border border-chrome-neutral-800 bg-surface-container px-4 py-2 text-sm font-medium tabular-nums text-chrome-neutral-100 animate-fade-in"
     >
       <LayoutGrid size={16} />
       {getString("grid_columns_hint", hint.columns)}

@@ -121,7 +121,7 @@ export function MusicPlayerSheet() {
           className={`pointer-events-none fixed inset-0 ${raised || full.shown ? "z-[60]" : "z-50"}`}
         >
           {mini.visible && !mini.away && (
-            <div className={`absolute inset-x-0 bottom-6 mx-auto ${mini.widthClass}`}>
+            <div className={`absolute inset-x-0 bottom-app-chrome mx-auto ${mini.widthClass}`}>
               <BarSwipeReveal rounded={mini.pill ? "rounded-full" : "rounded-2xl"} />
             </div>
           )}
@@ -147,7 +147,7 @@ export function MusicPlayerSheet() {
           {mini.visible && (
             // Where the bar rests: the card measures its resting box from here, and the bar's
             // popovers hang from it outside the card's clip.
-            <div ref={anchorRef} inert={!mini.docked} className={`absolute inset-x-0 bottom-6 mx-auto ${mini.widthClass}`}>
+            <div ref={anchorRef} inert={!mini.docked} className={`absolute inset-x-0 bottom-app-chrome mx-auto ${mini.widthClass}`}>
               <MiniChrome mini={mini} />
             </div>
           )}

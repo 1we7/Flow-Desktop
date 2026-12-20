@@ -29,6 +29,8 @@ mod linux_page_height;
 mod linux_startup;
 mod linux_system;
 #[cfg(target_os = "ios")]
+mod ios_files;
+#[cfg(target_os = "ios")]
 mod ios_tabbar;
 mod local_media;
 #[cfg(target_os = "macos")]

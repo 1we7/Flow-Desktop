@@ -26,6 +26,15 @@ describe("classifyPlayerPress", () => {
     expect(classifyPlayerPress($("#play"))).toBe("elsewhere");
     expect(classifyPlayerPress(null)).toBe("elsewhere");
   });
+
+  it("treats the quick speed list as a menu rather than an outside press", () => {
+    const $ = mount(`
+      <button ${PLAYER_MENU_OWNER_ATTR} id="speed-pill">1x</button>
+      <span ${PLAYER_MENU_ATTR} role="menu"><button id="speed-row">2x</button></span>
+    `);
+    expect(classifyPlayerPress($("#speed-pill"))).toBe("owner");
+    expect(classifyPlayerPress($("#speed-row"))).toBe("menu");
+  });
 });
 
 describe("dismissForPress", () => {

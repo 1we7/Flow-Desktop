@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { BOTTOM_INSET_VAR, releaseBottomSpace, reserveBottomSpace, restingSpace } from "./bottomChrome";
+import {
+  BOTTOM_INSET_VAR,
+  NATIVE_BAR_INSET_VAR,
+  releaseBottomSpace,
+  reserveBottomSpace,
+  restingSpace,
+  setNativeBarInset,
+} from "./bottomChrome";
 
 const inset = () => document.documentElement.style.getPropertyValue(BOTTOM_INSET_VAR);
 
@@ -34,5 +41,28 @@ describe("bottomChrome", () => {
     document.body.append(bar);
     expect(restingSpace(bar)).toBe(88);
     bar.remove();
+  });
+});
+
+describe("native bar inset", () => {
+  const read = () => document.documentElement.style.getPropertyValue(NATIVE_BAR_INSET_VAR);
+
+  afterEach(() => setNativeBarInset(0));
+
+  it("is its own variable, so docked bars reading it cannot feed back into --app-bottom-inset", () => {
+    const bar = Symbol("bar");
+    setNativeBarInset(83);
+    expect(read()).toBe("83px");
+    expect(document.documentElement.style.getPropertyValue(BOTTOM_INSET_VAR)).not.toBe("83px");
+    reserveBottomSpace(bar, 72);
+    expect(read()).toBe("83px");
+    releaseBottomSpace(bar);
+  });
+
+  it("rounds, and never goes negative", () => {
+    setNativeBarInset(82.6);
+    expect(read()).toBe("83px");
+    setNativeBarInset(-5);
+    expect(read()).toBe("0px");
   });
 });

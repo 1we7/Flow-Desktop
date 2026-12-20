@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useExitGhost } from "../../lib/useExitGhost";
+import { NATIVE_BAR_INSET_VAR } from "../../lib/bottomChrome";
 
 export interface MenuAnchor {
   top: number;
@@ -43,15 +44,20 @@ export function AnchoredPortalMenu({
     const { width, height } = el.getBoundingClientRect();
     const vw = window.innerWidth;
     const vh = window.innerHeight;
+    // Menus must stay above the native tab bar on iOS, not behind it.
+    const bottomInset = Number.parseFloat(
+      getComputedStyle(document.documentElement).getPropertyValue(NATIVE_BAR_INSET_VAR),
+    ) || 0;
+    const maxBottom = vh - VIEWPORT_MARGIN - bottomInset;
 
     let left = anchor.right != null ? anchor.right - width : anchor.left ?? 0;
     left = Math.max(VIEWPORT_MARGIN, Math.min(left, vw - width - VIEWPORT_MARGIN));
 
     let top = anchor.top;
-    if (top + height > vh - VIEWPORT_MARGIN) {
+    if (top + height > maxBottom) {
       top = Math.max(VIEWPORT_MARGIN, (anchor.flipBottom ?? top) - height);
     }
-    top = Math.max(VIEWPORT_MARGIN, Math.min(top, vh - height - VIEWPORT_MARGIN));
+    top = Math.max(VIEWPORT_MARGIN, Math.min(top, maxBottom - height));
 
     // Grows from the corner nearest the button: the side it was anchored by, and above when flipped.
     const vertical = top < anchor.top ? "bottom" : "top";
@@ -71,7 +77,7 @@ export function AnchoredPortalMenu({
   }, []);
 
   useEffect(() => {
-    const onPointerDown = (event: MouseEvent) => {
+    const onPointerDown = (event: PointerEvent) => {
       if (ref.current && !ref.current.contains(event.target as Node)) onClose();
     };
     const onKey = (event: KeyboardEvent) => {
@@ -86,12 +92,12 @@ export function AnchoredPortalMenu({
       if (ref.current && ref.current.contains(event.target as Node)) return;
       onClose();
     };
-    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("pointerdown", onPointerDown);
     if (closeOnScroll) window.addEventListener("scroll", onScroll, true);
     window.addEventListener("resize", onClose);
     document.addEventListener("keydown", onKey);
     return () => {
-      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("pointerdown", onPointerDown);
       if (closeOnScroll) window.removeEventListener("scroll", onScroll, true);
       window.removeEventListener("resize", onClose);
       document.removeEventListener("keydown", onKey);

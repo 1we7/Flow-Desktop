@@ -201,6 +201,16 @@ static SAVED: LazyLock<Mutex<HashMap<String, PathBuf>>> = LazyLock::new(Mutex::d
 
 /// The chosen folder, or `Pictures/Flow` (a portable copy's own folder when it has one).
 fn thumbnail_folder(app: &AppHandle, custom: Option<&str>) -> Result<PathBuf, ErrorResponse> {
+    // iOS has no writable Pictures folder in the sandbox; keep artwork with the download itself,
+    // where it is visible in Files too.
+    #[cfg(target_os = "ios")]
+    {
+        let _ = custom;
+        return super::naming::resolve_destination_directory(app, super::DownloadMediaKind::Video, None)
+            .map(|directory| directory.join("Thumbnails"));
+    }
+
+    #[cfg(not(target_os = "ios"))]
     if let Some(custom) = custom.map(str::trim).filter(|value| !value.is_empty()) {
         let path = PathBuf::from(custom);
         if !path.is_absolute() {

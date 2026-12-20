@@ -27,9 +27,42 @@ pub async fn open_external(app: AppHandle, url: String) -> Result<(), ErrorRespo
         .map_err(|error| AppError::Internal(format!("Could not open the link: {error}")).into())
 }
 
+/// The Files app link for a folder in this app's Documents. `shareddocuments://` is how iOS opens
+/// Files at a given place; it needs the path percent-encoded. Only the unreserved characters and
+/// `/` are kept as they are.
+#[cfg_attr(not(target_os = "ios"), allow(dead_code))]
+fn files_app_url(path: &Path) -> String {
+    let mut url = String::from("shareddocuments://");
+    for byte in path.to_string_lossy().bytes() {
+        match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' | b'/' => url.push(char::from(byte)),
+            _ => url.push_str(&format!("%{byte:02X}")),
+        }
+    }
+    url
+}
+
+/// There is no file manager to reveal anything in on iOS; the Files app shows what is in
+/// `Documents/` (see `UIFileSharingEnabled`), and a `shareddocuments://` link opens it there.
+#[cfg(target_os = "ios")]
+fn open_in_files_app(app: &AppHandle, dir: &Path) -> AppResult<()> {
+    app.opener()
+        .open_url(files_app_url(dir), None::<&str>)
+        .map_err(|error| AppError::Internal(format!("Could not open the Files app: {error}")))
+}
+
 /// Opens a folder in the file manager.
 #[cfg_attr(not(target_os = "linux"), allow(clippy::unused_async))] // Awaits the host launcher on Linux.
 pub async fn open_folder(app: &AppHandle, dir: &Path) -> AppResult<()> {
+    #[cfg(target_os = "ios")]
+    return open_in_files_app(app, dir);
+    #[cfg(not(target_os = "ios"))]
+    open_folder_on_desktop(app, dir).await
+}
+
+#[cfg(not(target_os = "ios"))]
+#[cfg_attr(not(target_os = "linux"), allow(clippy::unused_async))]
+async fn open_folder_on_desktop(app: &AppHandle, dir: &Path) -> AppResult<()> {
     #[cfg(target_os = "linux")]
     if crate::appimage::in_appimage() {
         return host_open(&dir.to_string_lossy()).await;
@@ -42,6 +75,12 @@ pub async fn open_folder(app: &AppHandle, dir: &Path) -> AppResult<()> {
 /// Shows a file in the file manager. On Linux this asks the file manager over
 /// `D-Bus`, which works from the `AppImage` too; opening the folder is the fallback.
 pub async fn reveal_file(app: &AppHandle, file: &Path) -> AppResult<()> {
+    #[cfg(target_os = "ios")]
+    return match file.parent() {
+        Some(dir) => open_in_files_app(app, dir),
+        None => Err(AppError::Internal("Could not show the file: it has no folder".into())),
+    };
+    #[cfg(not(target_os = "ios"))]
     match tauri_plugin_opener::reveal_item_in_dir(file) {
         Ok(()) => Ok(()),
         Err(error) => {
@@ -96,4 +135,22 @@ async fn host_open(target: &str) -> AppResult<()> {
     Err(AppError::Internal(format!(
         "No program could open it ({failures})"
     )))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::files_app_url;
+    use std::path::Path;
+
+    #[test]
+    fn the_files_app_link_encodes_spaces_and_non_ascii_names() {
+        assert_eq!(
+            files_app_url(Path::new("/var/mobile/Containers/Data/Application/ABC/Documents/Flow")),
+            "shareddocuments:///var/mobile/Containers/Data/Application/ABC/Documents/Flow"
+        );
+        assert_eq!(
+            files_app_url(Path::new("/Documents/Flow/Café #1")),
+            "shareddocuments:///Documents/Flow/Caf%C3%A9%20%231"
+        );
+    }
 }

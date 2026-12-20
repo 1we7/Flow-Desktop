@@ -278,7 +278,12 @@ export const FlowPlayerControls: React.FC<FlowPlayerControlsProps> = ({
   const idleStripEnabled = useAppSettingsStore((s) => s.values[SETTINGS.IDLE_PROGRESS_STRIP_ENABLED] !== "false");
   const shade = controlsShadeClasses(controlsShade(useAppSettingsStore((s) => s.values[SETTINGS.PLAYER_CONTROLS_SHADE])));
   // Everything but the seek bar fades with the controls; the bar slides into the bottom strip instead.
-  const fade = cx("transition-opacity duration-200", shouldShowControls ? "opacity-100" : "opacity-0");
+  // Touch screens have no cursor to track, so they fade out more slowly than a mouse leaves the frame.
+  const fade = cx(
+    "transition-opacity",
+    IS_IOS_RUNTIME ? "duration-300 ease-out" : "duration-200",
+    shouldShowControls ? "opacity-100" : "opacity-0",
+  );
   const collapsed = idleStripEnabled && !isLive && !shouldShowControls && !isScrubbing;
   const [showRemaining, setShowRemaining] = useState(false);
   const showRemainingRef = useRef(showRemaining);
@@ -312,7 +317,7 @@ export const FlowPlayerControls: React.FC<FlowPlayerControlsProps> = ({
     else if (panel === "chat") setIsLiveChatOpen(!isLiveChatOpen);
   };
   const panelButtonClass = (panel: FullscreenPanel) =>
-    cx("grid h-7 w-7 place-items-center rounded-full hover:bg-chrome-white/10", panelOpen(panel) && "bg-chrome-white/15 text-primary/90");
+    cx("grid touch-hit h-7 w-7 place-items-center rounded-full hover:bg-chrome-white/10", panelOpen(panel) && "bg-chrome-white/15 text-primary/90");
 
   const { sponsorBlockColors, sponsorBlockActions, sponsorBlockEnabled, sbSubmitEnabled } = useSettingsStore(
     useShallow((state) => ({
@@ -687,7 +692,7 @@ export const FlowPlayerControls: React.FC<FlowPlayerControlsProps> = ({
             data-progress-track
             data-collapsed={collapsed ? "true" : undefined}
             className={cx(
-              "seek-track-collapsible group/seekbar relative flex h-6 cursor-pointer items-center",
+              "seek-track-collapsible touch-hit group/seekbar relative flex h-6 cursor-pointer items-center",
               !shouldShowControls && !collapsed && "opacity-0",
             )}
             onMouseMove={handleProgressMove}
@@ -819,7 +824,7 @@ export const FlowPlayerControls: React.FC<FlowPlayerControlsProps> = ({
                   type="button"
                   title={getString('previous')}
                   onClick={playPrevious}
-                  className={cx("grid h-7 w-7 place-items-center rounded-full hover:bg-chrome-white/10", shade.bare)}
+                  className={cx("grid touch-hit h-7 w-7 place-items-center rounded-full hover:bg-chrome-white/10", shade.bare)}
                 >
                   <SkipBack size={19} fill="currentColor" />
                 </button>
@@ -843,7 +848,7 @@ export const FlowPlayerControls: React.FC<FlowPlayerControlsProps> = ({
                     title={getString("player_previous_frame")}
                     aria-label={getString("player_previous_frame")}
                     onClick={() => stepFrame(-1)}
-                    className={cx("grid h-7 w-7 place-items-center rounded-full hover:bg-chrome-white/10", shade.bare)}
+                    className={cx("grid touch-hit h-7 w-7 place-items-center rounded-full hover:bg-chrome-white/10", shade.bare)}
                   >
                     <ChevronLeft size={19} />
                   </button>
@@ -852,14 +857,14 @@ export const FlowPlayerControls: React.FC<FlowPlayerControlsProps> = ({
                     title={getString("player_next_frame")}
                     aria-label={getString("player_next_frame")}
                     onClick={() => stepFrame(1)}
-                    className={cx("grid h-7 w-7 place-items-center rounded-full hover:bg-chrome-white/10", shade.bare)}
+                    className={cx("grid touch-hit h-7 w-7 place-items-center rounded-full hover:bg-chrome-white/10", shade.bare)}
                   >
                     <ChevronRight size={19} />
                   </button>
                 </>
               )}
               {showNextPrevious && (
-                <NextButton className={cx("grid h-7 w-7 place-items-center rounded-full hover:bg-chrome-white/10", shade.bare)} />
+                <NextButton className={cx("grid touch-hit h-7 w-7 place-items-center rounded-full hover:bg-chrome-white/10", shade.bare)} />
               )}
 
               {showVolume && (
@@ -868,7 +873,7 @@ export const FlowPlayerControls: React.FC<FlowPlayerControlsProps> = ({
                   type="button"
                   title={getString('music_mute')}
                   onClick={() => setMuted((value) => !value)}
-                  className="grid h-7 w-7 place-items-center rounded-full hover:bg-chrome-white/10"
+                  className="grid touch-hit h-7 w-7 place-items-center rounded-full hover:bg-chrome-white/10"
                 >
                   {muted || volume === 0 ? (
                     <VolumeX size={19} />
@@ -991,7 +996,7 @@ export const FlowPlayerControls: React.FC<FlowPlayerControlsProps> = ({
                     setSubmitAtSeconds(usePlayerStore.getState().currentTime);
                     setSubmitDialogOpen(true);
                   }}
-                  className="hidden h-7 w-7 place-items-center rounded-full hover:bg-chrome-white/10 sm:grid"
+                  className="hidden touch-hit h-7 w-7 place-items-center rounded-full hover:bg-chrome-white/10 sm:grid"
                 >
                   <SponsorBlockIcon className="h-[18px] w-[18px]" />
                 </button>
@@ -1011,7 +1016,7 @@ export const FlowPlayerControls: React.FC<FlowPlayerControlsProps> = ({
                     setSettingsPane("quality");
                   }
                 }}
-                className="hidden h-7 items-center rounded-full px-2 text-xs font-bold text-chrome-white hover:bg-chrome-white/10 sm:flex"
+                className="touch-hit hidden h-7 items-center rounded-full px-2 text-xs font-bold text-chrome-white hover:bg-chrome-white/10 sm:flex"
               >
                 {qualityLabel(selectedQualityId || "auto", supportedQualities, activeQualityLabel)}
               </button>
@@ -1040,7 +1045,7 @@ export const FlowPlayerControls: React.FC<FlowPlayerControlsProps> = ({
                   }
                 }}
                 className={cx(
-                  "grid h-7 w-7 place-items-center rounded-full hover:bg-chrome-white/10",
+                  "grid touch-hit h-7 w-7 place-items-center rounded-full hover:bg-chrome-white/10",
                   selectedCaptionId !== "off" && "text-primary/90"
                 )}
               >
@@ -1057,7 +1062,7 @@ export const FlowPlayerControls: React.FC<FlowPlayerControlsProps> = ({
                   setSettingsOpen((value) => !value);
                   setSettingsPane("root");
                 }}
-                className="grid h-7 w-7 place-items-center rounded-full hover:bg-chrome-white/10"
+                className="grid touch-hit h-7 w-7 place-items-center rounded-full hover:bg-chrome-white/10"
               >
                 <SettingsIcon
                   size={19}
@@ -1069,7 +1074,7 @@ export const FlowPlayerControls: React.FC<FlowPlayerControlsProps> = ({
                 />
               </button>
               {showPlayOn && (
-                <PlayOnButton className="grid h-7 w-7 place-items-center rounded-full hover:bg-chrome-white/10" iconSize={19} />
+                <PlayOnButton className="grid touch-hit h-7 w-7 place-items-center rounded-full hover:bg-chrome-white/10" iconSize={19} />
               )}
               {showPipButton && !IS_IOS_RUNTIME && (
                 <button
@@ -1077,7 +1082,7 @@ export const FlowPlayerControls: React.FC<FlowPlayerControlsProps> = ({
                   title={getString('player_picture_in_picture')}
                   onClick={togglePictureInPicture}
                   className={cx(
-                    "hidden h-7 w-7 place-items-center rounded-full hover:bg-chrome-white/10 sm:grid",
+                    "hidden touch-hit h-7 w-7 place-items-center rounded-full hover:bg-chrome-white/10 sm:grid",
                     isPip && "bg-chrome-white/15"
                   )}
                 >
@@ -1090,7 +1095,7 @@ export const FlowPlayerControls: React.FC<FlowPlayerControlsProps> = ({
                   title={getString('player_theater_mode')}
                   onClick={() => setIsTheaterMode(!isTheaterMode)}
                   className={cx(
-                    "grid h-7 w-7 place-items-center rounded-full hover:bg-chrome-white/10",
+                    "grid touch-hit h-7 w-7 place-items-center rounded-full hover:bg-chrome-white/10",
                     isTheaterMode && "bg-chrome-white/15"
                   )}
                 >
@@ -1102,7 +1107,7 @@ export const FlowPlayerControls: React.FC<FlowPlayerControlsProps> = ({
                   type="button"
                   title={getString('player_fullscreen')}
                   onClick={toggleFullscreen}
-                  className="grid h-7 w-7 place-items-center rounded-full hover:bg-chrome-white/10"
+                  className="grid touch-hit h-7 w-7 place-items-center rounded-full hover:bg-chrome-white/10"
                 >
                   {isFullscreen ? <Minimize2 size={19} /> : <Maximize2 size={19} />}
                 </button>

@@ -7,7 +7,7 @@ import {
   type VideoSelection,
 } from "./api/downloads";
 import { preferredCodec } from "./downloadOptions";
-import { IS_MACOS_RUNTIME } from "./platform";
+import { IS_IOS_RUNTIME, IS_MACOS_RUNTIME } from "./platform";
 import type { MusicAudioQuality } from "./api/music";
 import { SETTINGS } from "./settings/schema";
 import { saveLyricsWithDownload } from "./lyrics/downloadLyrics";
@@ -16,6 +16,18 @@ import type { SongItem } from "../types/music";
 import type { VideoSummary } from "../types/video";
 
 type SettingsValues = Record<string, string>;
+
+/** iOS cannot keep a security-scoped folder picker path, so the backend always resolves
+ *  downloads to Documents/Flow. Sending a stale desktop path would write into an invisible
+ *  sandbox folder. */
+function destinationDirectory(
+  values: SettingsValues,
+  override: string | undefined,
+  settingKey: string,
+): string | undefined {
+  if (IS_IOS_RUNTIME) return undefined;
+  return override ?? (values[settingKey] || undefined);
+}
 
 /** "Auto" and anything unreadable mean 1080p, not the largest file on offer. */
 export const AUTO_DOWNLOAD_HEIGHT = 1080;
@@ -79,7 +91,7 @@ export function videoDownloadRequest(
     title: overrides.title?.trim() || video.title,
     mediaKind: "video",
     qualityLabel,
-    destinationDirectory: overrides.destinationDirectory ?? (values[SETTINGS.DOWNLOAD_LOCATION] || undefined),
+    destinationDirectory: destinationDirectory(values, overrides.destinationDirectory, SETTINGS.DOWNLOAD_LOCATION),
     ...transferOptions(values),
     thumbnailUrl: video.thumbnailUrl ?? undefined,
     author: video.channelName || undefined,
@@ -125,8 +137,11 @@ export function musicDownloadRequest(
     title: overrides.title?.trim() || track.title,
     mediaKind: "music",
     qualityLabel,
-    destinationDirectory:
-      overrides.destinationDirectory ?? (values[SETTINGS.MUSIC_DOWNLOAD_LOCATION] || undefined),
+    destinationDirectory: destinationDirectory(
+      values,
+      overrides.destinationDirectory,
+      SETTINGS.MUSIC_DOWNLOAD_LOCATION,
+    ),
     ...transferOptions(values),
     thumbnailUrl: track.thumbnail || undefined,
     author: track.artists.map((artist) => artist.name).filter(Boolean).join(", ") || undefined,

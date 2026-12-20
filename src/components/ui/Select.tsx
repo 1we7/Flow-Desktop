@@ -55,14 +55,14 @@ export function Select({ value, onChange, options, disabled, className = '' }: S
         type="button"
         disabled={disabled}
         // The open list closes on any outside press; this keeps that press from
-        // reopening it through the click below.
-        onMouseDown={(event) => {
+        // reopening it through the click below. Pointer events cover touch too.
+        onPointerDown={(event) => {
           if (anchor) event.stopPropagation();
         }}
         onClick={toggle}
         aria-haspopup="listbox"
         aria-expanded={anchor !== null}
-        className="inline-flex h-10 w-full items-center justify-between gap-1.5 rounded-lg border border-chrome-neutral-800 bg-surface-container-high px-3 text-sm text-chrome-neutral-100 transition-colors duration-200 ease-out hover:bg-surface-container-highest focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-50"
+        className="inline-flex h-11 w-full items-center justify-between gap-1.5 rounded-lg border border-chrome-neutral-800 bg-surface-container-high px-3 text-sm text-chrome-neutral-100 transition-colors duration-200 ease-out hover:bg-surface-container-highest focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-50 md:h-10"
       >
         <span className="font-medium">{current?.label}</span>
         <ChevronDown
@@ -92,7 +92,7 @@ export function Select({ value, onChange, options, disabled, className = '' }: S
                     close();
                   }}
                   className={cx(
-                    'flex w-full items-center justify-between gap-3 px-3.5 py-2 text-sm transition-colors duration-200 ease-out',
+                    'flex min-h-11 w-full items-center justify-between gap-3 px-3.5 py-2.5 text-sm transition-colors duration-200 ease-out md:min-h-0 md:py-2',
                     o.disabled
                       ? 'cursor-not-allowed text-chrome-neutral-500'
                       : 'text-chrome-neutral-300 hover:bg-surface-container-highest hover:text-chrome-neutral-100',

@@ -7,7 +7,7 @@ import { useProxiedImageUrl } from "../../lib/useProxiedImageUrl";
 import { usePlayerStore } from "../../store/usePlayerStore";
 
 const ICON_BUTTON =
-  "grid h-8 w-8 shrink-0 place-items-center rounded-full text-chrome-neutral-300 transition-colors duration-200 ease-out hover:bg-surface-container-high hover:text-chrome-neutral-100";
+  "grid h-11 w-11 shrink-0 place-items-center rounded-full text-chrome-neutral-300 transition-colors duration-200 ease-out hover:bg-surface-container-high hover:text-chrome-neutral-100 md:h-8 md:w-8";
 
 /** The last unfinished video, offered as a card where the mini player would be. */
 export function ContinueWatchingMini() {
@@ -29,7 +29,7 @@ export function ContinueWatchingMini() {
   };
 
   return (
-    <div className="fixed bottom-6 end-6 z-40 flex w-[min(360px,calc(100vw-32px))] items-center gap-3 rounded-xl border border-outline-soft bg-surface-container p-2">
+    <div className="fixed bottom-app-chrome end-4 z-40 flex w-[min(360px,calc(100vw-32px))] items-center gap-2 rounded-xl border border-outline-soft bg-surface-container p-2 md:end-6 md:gap-3">
       <button type="button" onClick={playInMiniPlayer} className="relative aspect-video w-24 shrink-0 overflow-hidden rounded-lg bg-chrome-black">
         {thumbnail && <img src={thumbnail} alt="" className="h-full w-full object-cover" />}
         <span className="absolute inset-0 grid place-items-center bg-chrome-black/30 text-chrome-white">

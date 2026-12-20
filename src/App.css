@@ -177,6 +177,33 @@
   scroll-padding-bottom: calc(var(--app-bottom-inset, 0px) + 1.5rem);
 }
 
+/*
+  A bar docked to the window's bottom edge clears the native iOS tab bar and its home indicator.
+  It reads --app-native-bar-inset (written only by IosTabBridge), never --app-bottom-inset: the
+  docked bars feed their own height into that one, so reading it here would push them up in a loop.
+  Without a native bar the variable is 0 and the old 1.5rem gap is kept.
+*/
+@utility bottom-app-chrome {
+  bottom: max(1.5rem, calc(var(--app-native-bar-inset, 0px) + 1rem));
+}
+
+/*
+  Touch hit area. The control keeps its look; on iOS an invisible ring around it brings the target
+  to roughly 44pt (Apple's minimum) without making the player's control row overflow a phone.
+*/
+@utility touch-hit {
+  position: relative;
+}
+/* Controls revealed on hover have no hover on a phone: show them. */
+html.ios-runtime .touch-visible {
+  opacity: 1;
+}
+html.ios-runtime .touch-hit::after {
+  content: "";
+  position: absolute;
+  inset: -8px -4px;
+}
+
 @layer base {
   :root {
     /* The Font setting's default. Inter has no Arabic letters. Naming Arabic fonts keeps Linux from
@@ -1989,4 +2016,15 @@ html.ios-runtime body {
 }
 html.ios-runtime main {
   -webkit-overflow-scrolling: touch;
+}
+/* Full-screen pages hide the native tab bar, so the home indicator strip is ours to keep clear. */
+html.ios-runtime.ios-tabbar-hidden [data-app-content] {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+/* Layers drawn over the page (full-screen music player) sit outside [data-app-content]'s padding. */
+html.ios-runtime .ios-safe-pad {
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
 }

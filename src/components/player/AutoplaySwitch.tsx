@@ -16,7 +16,7 @@ export function AutoplaySwitch() {
       aria-label={getString("player_menu_autoplay")}
       title={label}
       onClick={() => setAutoplay(!autoplay)}
-      className="hidden h-7 items-center rounded-full px-1.5 hover:bg-chrome-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:flex"
+      className="touch-hit hidden h-7 items-center rounded-full px-1.5 hover:bg-chrome-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:flex"
     >
       <span className={`relative h-3 w-8 rounded-full transition-colors duration-200 ease-out ${autoplay ? "bg-chrome-white/60" : "bg-chrome-white/25"}`}>
         <span

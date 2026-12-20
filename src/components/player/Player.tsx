@@ -152,7 +152,11 @@ import { resumeHasLanded } from "../../lib/resumePolicy";
 import { useFrameHold } from "../../lib/player/useFrameHold";
 import { useSeekFrameLog } from "../../lib/player/seekFrameLog";
 import { playerWindowFullscreen } from "../../lib/windowFullscreenKey";
-import { canAutoHidePlayerChrome, shouldPinPlayerChrome } from "../../lib/playerChrome";
+import {
+  canAutoHidePlayerChrome,
+  shouldHideControlsOnPointerLeave,
+  shouldPinPlayerChrome,
+} from "../../lib/playerChrome";
 import { useControlsHideDelayRef } from "../../lib/player/useControlsHideDelay";
 
 type PlayerProps = {
@@ -391,6 +395,8 @@ export const Player: React.FC<PlayerProps> = ({
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pointerInsideRef = useRef(false);
   const keyboardFocusInsideRef = useRef(false);
+  // A touch that summons the controls must not be mistaken for a second tap that hides them.
+  const controlsVisibleAtPointerDownRef = useRef(false);
   const sbTrackerRef = useRef(new SponsorBlockTracker());
   const undoSkippedSegmentsRef = useRef<Set<string>>(new Set());
   const lastMediaIdentityRef = useRef<string>(src || dashManifestUrl || hlsManifestUrl || "");
@@ -1334,6 +1340,10 @@ export const Player: React.FC<PlayerProps> = ({
   const canAutoHideChromeRef = useRef(canAutoHideChrome);
   const controlsVisibleRef = useRef(controlsVisible);
   controlsVisibleRef.current = controlsVisible;
+  const anyMenuOpenRef = useRef(anyMenuOpen);
+  anyMenuOpenRef.current = anyMenuOpen;
+  const isScrubbingRef = useRef(isScrubbing);
+  isScrubbingRef.current = isScrubbing;
   const hideDelayRef = useControlsHideDelayRef();
 
   const clearHideTimer = useCallback(() => {
@@ -1349,19 +1359,44 @@ export const Player: React.FC<PlayerProps> = ({
     if (!canAutoHideChromeRef.current || keyboardFocusInsideRef.current) return;
     hideTimerRef.current = setTimeout(() => {
       hideTimerRef.current = null;
+      // A menu or a scrub can outlive the timer; never fade the bar out underneath it.
+      if (
+        !canAutoHideChromeRef.current ||
+        keyboardFocusInsideRef.current ||
+        anyMenuOpenRef.current ||
+        isScrubbingRef.current
+      ) return;
       setControlsVisible(false);
       if (pointerInsideRef.current) setCursorHidden(true);
     }, hideDelayRef.current);
   }, [clearHideTimer, hideDelayRef]);
 
+  // When the last menu closes or a scrub ends, restart the delay instead of leaving the
+  // bar frozen on screen after a timer that expired during the interaction.
+  useEffect(() => {
+    if (!anyMenuOpen && !isScrubbing && controlsVisibleRef.current) revealControls();
+  }, [anyMenuOpen, isScrubbing, revealControls]);
+
   const toggleControls = useCallback(() => {
-    if (controlsVisibleRef.current && canAutoHideChromeRef.current && !keyboardFocusInsideRef.current) {
+    if (
+      controlsVisibleRef.current &&
+      canAutoHideChromeRef.current &&
+      !keyboardFocusInsideRef.current &&
+      // The tap that first showed the bar on a touch screen only reveals it; a later tap toggles.
+      !(IS_IOS_RUNTIME && !controlsVisibleAtPointerDownRef.current)
+    ) {
       clearHideTimer();
       setControlsVisible(false);
       return;
     }
     revealControls();
   }, [clearHideTimer, revealControls]);
+
+  const handlePointerDown = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+    controlsVisibleAtPointerDownRef.current = controlsVisibleRef.current;
+    if (event.pointerType === "touch" || IS_IOS_RUNTIME) pointerInsideRef.current = true;
+    revealControls();
+  }, [revealControls]);
 
   useEffect(() => {
     canAutoHideChromeRef.current = canAutoHideChrome;
@@ -1373,13 +1408,21 @@ export const Player: React.FC<PlayerProps> = ({
     revealControls();
   }, [revealControls]);
 
-  const handlePointerLeave = useCallback(() => {
+  const handlePointerLeave = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
     pointerInsideRef.current = false;
     setCursorHidden(false);
-    if (keyboardFocusInsideRef.current) return;
+    if (
+      keyboardFocusInsideRef.current ||
+      !shouldHideControlsOnPointerLeave({
+        pointerType: event.pointerType,
+        isIos: IS_IOS_RUNTIME,
+        menuOpen: anyMenuOpen,
+        scrubbing: isScrubbing,
+      })
+    ) return;
     clearHideTimer();
     setControlsVisible(false);
-  }, [clearHideTimer]);
+  }, [anyMenuOpen, clearHideTimer, isScrubbing]);
 
   const handleFocusCapture = useCallback((event: React.FocusEvent<HTMLDivElement>) => {
     keyboardFocusInsideRef.current = shouldPinPlayerChrome(event.currentTarget, event.target);
@@ -2926,7 +2969,7 @@ export const Player: React.FC<PlayerProps> = ({
       tabIndex={0}
       onPointerEnter={handlePointerEnter}
       onPointerMove={revealControls}
-      onPointerDown={revealControls}
+      onPointerDown={handlePointerDown}
       onPointerLeave={handlePointerLeave}
       onFocusCapture={handleFocusCapture}
       onBlurCapture={handleBlurCapture}

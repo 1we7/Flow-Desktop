@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { IS_IOS_RUNTIME } from "../../lib/platform";
-import { releaseBottomSpace, reserveBottomSpace } from "../../lib/bottomChrome";
+import { releaseBottomSpace, reserveBottomSpace, setNativeBarInset } from "../../lib/bottomChrome";
 
 /**
  * iOS draws the bottom tab bar natively (Liquid Glass, ios/FlowTabBar.swift). This component only
@@ -70,7 +70,10 @@ export function IosTabBridge() {
         // 0 means "hidden" or "not laid out yet": keep the last real height for when it comes back.
         if (event.payload <= 0) return;
         height.current = event.payload;
-        if (!hiddenRef.current) reserveBottomSpace(key.current, Math.round(event.payload));
+        if (!hiddenRef.current) {
+          reserveBottomSpace(key.current, Math.round(event.payload));
+          setNativeBarInset(event.payload);
+        }
       }),
     ];
     return () => {
@@ -90,12 +93,20 @@ export function IosTabBridge() {
     if (!IS_IOS_RUNTIME) return;
     void invoke("ios_tabbar_hidden", { hidden }).catch(() => undefined);
     const barKey = key.current;
+    const root = document.documentElement;
+    root.classList.toggle("ios-tabbar-hidden", hidden);
     if (hidden) {
       releaseBottomSpace(barKey);
+      setNativeBarInset(0);
     } else {
       reserveBottomSpace(barKey, Math.round(height.current));
+      setNativeBarInset(height.current);
     }
-    return () => releaseBottomSpace(barKey);
+    return () => {
+      releaseBottomSpace(barKey);
+      setNativeBarInset(0);
+      root.classList.remove("ios-tabbar-hidden");
+    };
   }, [hidden]);
 
   return null;

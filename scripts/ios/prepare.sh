@@ -43,8 +43,9 @@ cat > "$APPICON_DIR/Contents.json" <<'EOF'
 }
 EOF
 
-# Add the Liquid Glass tab bar and rebuild the project file.
+# Add the Liquid Glass tab bar and the native file bridge, then rebuild the project file.
 mkdir -p "$APPLE/Sources"
 cp ios/FlowTabBar.swift "$APPLE/Sources/FlowTabBar.swift"
+cp ios/FlowFiles.swift "$APPLE/Sources/FlowFiles.swift"
 ruby scripts/ios/patch_project.rb "$APPLE/project.yml"
 (cd "$APPLE" && xcodegen generate)
