@@ -303,6 +303,7 @@ export function AlbumTrackRow({
         <span
           className={cx(
             'absolute end-0 top-1/2 -translate-y-1/2 font-mono text-sm tabular-nums text-chrome-neutral-400 transition-opacity duration-200 ease-out',
+            selection || compactActions ? null : 'touch-swap-hidden',
             selection ? null : compactActions ? 'xl:group-hover:opacity-0' : 'group-hover:opacity-0',
           )}
         >
@@ -310,7 +311,7 @@ export function AlbumTrackRow({
         </span>
         {selection ? null : <div
           className={cx(
-            'absolute end-0 top-0 flex items-center gap-1 opacity-0 transition-opacity duration-200 ease-out group-hover:opacity-100',
+            'touch-visible absolute end-0 top-0 flex items-center gap-1 opacity-0 transition-opacity duration-200 ease-out group-hover:opacity-100',
             compactActions ? 'hidden xl:flex' : null,
           )}
         >

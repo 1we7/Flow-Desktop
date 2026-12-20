@@ -26,6 +26,6 @@ Prompt to give the next session:
    (`titleFacts.test.ts`, `playlistEnrichment.test.ts`) were not investigated; check they fail on `main` too.
 3. Nothing Swift/iOS was compiled (no Xcode): FlowTabBar safe-area anchoring, FlowFiles.swift, Liquid Glass, Files link.
    Verify with the Codemagic build and on a device.
-4. Not done: music rows (AlbumTrackRow/MusicItemCard 686) action clusters are still hover-only; subtitle paths and
+4. Not done: subtitle paths and
    `cover_path` are not re-rooted after a container change; PlayerContextMenu has no touch trigger on iOS.
 5. Check other screens on a 390px viewport (Playwright + Chromium available) for overflow.

@@ -198,6 +198,11 @@
 html.ios-runtime .touch-visible {
   opacity: 1;
 }
+/* A value that hover swaps for actions (a duration): the actions win on a phone. */
+html.ios-runtime .touch-swap-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
 html.ios-runtime .touch-hit::after {
   content: "";
   position: absolute;

@@ -677,13 +677,13 @@ function ListRow({
       )}
 
       <div className="relative h-8 w-24 shrink-0">
-        <span className="absolute end-0 top-1/2 flex -translate-y-1/2 items-center gap-1.5 transition-opacity duration-200 ease-out group-hover:opacity-0">
+        <span className="touch-swap-hidden absolute end-0 top-1/2 flex -translate-y-1/2 items-center gap-1.5 transition-opacity duration-200 ease-out group-hover:opacity-0">
           <TrackDownloadIndicator trackId={trackId} />
           {duration && (
             <span className="font-mono text-sm tabular-nums text-chrome-neutral-400">{duration}</span>
           )}
         </span>
-        <div className="absolute end-0 top-0 flex items-center gap-1 opacity-0 transition-opacity duration-200 ease-out group-hover:opacity-100">
+        <div className="touch-visible absolute end-0 top-0 flex items-center gap-1 opacity-0 transition-opacity duration-200 ease-out group-hover:opacity-100">
           {canLike && (
             <button
               type="button"
