@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { usePlayerStore } from "../../store/usePlayerStore";
 import { usePageEnterMotion } from "../../lib/usePageEnterMotion";
 import { useWatchMetaHeight } from "../../lib/useWatchMetaHeight";
+import { IS_IOS_RUNTIME } from "../../lib/platform";
 import type { WatchLayoutProps } from "./types";
 
 function cx(...parts: Array<string | false | null | undefined>): string {
@@ -48,7 +49,11 @@ export function WatchLayout({ player, metadata, description, comments, sidebar, 
           "mx-auto grid w-full grid-cols-1 items-start gap-x-6 gap-y-5 lg:grid-rows-[auto_1fr]",
           isTheaterMode
             ? "max-w-full px-0 pt-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,1100px)_400px_minmax(0,1fr)]"
-            : cx(fit ? "lg:watch-fit" : "max-w-watch", "px-4 pt-4 md:px-6 md:pt-6 lg:grid-cols-[1fr_400px]"),
+            : cx(
+                fit ? "lg:watch-fit" : "max-w-watch",
+                IS_IOS_RUNTIME ? "px-0 pt-0" : "px-4 pt-4 md:px-6 md:pt-6",
+                "lg:grid-cols-[1fr_400px]",
+              ),
         )}
       >
         <div
@@ -64,6 +69,7 @@ export function WatchLayout({ player, metadata, description, comments, sidebar, 
           ref={mainRef}
           className={cx(
             "relative z-[31] flex w-full min-w-0 flex-col gap-5 lg:row-start-2",
+            IS_IOS_RUNTIME && !isTheaterMode && "px-3.5",
             isTheaterMode ? "lg:col-start-2" : "lg:col-start-1",
           )}
         >
@@ -76,6 +82,7 @@ export function WatchLayout({ player, metadata, description, comments, sidebar, 
           ref={sideRef}
           className={cx(
             "relative z-[31] flex w-full min-h-0 flex-col gap-5 overscroll-contain lg:sticky lg:top-6 lg:self-start",
+            IS_IOS_RUNTIME && !isTheaterMode && "px-3.5",
             tabs
               ? "lg:h-watch-side lg:overflow-hidden"
               : "lg:max-h-watch-side lg:overflow-y-auto lg:p-2",

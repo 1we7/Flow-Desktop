@@ -8,10 +8,9 @@ use std::sync::OnceLock;
 
 use mp4_atom::{Decode, FourCC, Header, Sidx};
 
-/// Only macOS's `WebKit` needs it. `WebKitGTK` refuses the playlist (`audio/x-mpegurl` is not
-/// supported, #806) and starts the plain file in about a second from the proxy's fill, and
-/// Chromium reads a fragmented file as it arrives.
-pub const SERVE_AAC_AS_HLS: bool = cfg!(target_os = "macos");
+/// WebKit on macOS and iOS needs fragmented MP4 AAC wrapped in a local HLS VOD playlist
+/// so AVPlayer starts in ~1s instead of buffering to the end.
+pub const SERVE_AAC_AS_HLS: bool = cfg!(any(target_os = "macos", target_os = "ios"));
 
 /// Enough of the file to hold `ftyp`, `moov` and `sidx`, which come first.
 const HEAD_BYTES: usize = 32 * 1024;

@@ -4,6 +4,7 @@ import { LayoutGrid } from "lucide-react";
 import { listenForZoomInput } from "../../lib/gestures/pinch";
 import { pinchColumns } from "../../lib/gestures/pinchGrid";
 import { useTrackpadGesturesEnabled } from "../../lib/gestures/trackpadGestures";
+import { IS_IOS_RUNTIME } from "../../lib/platform";
 import { getString } from "../../lib/i18n/index";
 import { SETTINGS } from "../../lib/settings/schema";
 import { GRID_COLUMNS_DEFAULT } from "../../lib/useGridColumns";
@@ -26,6 +27,7 @@ export function PinchGridHost() {
   const [hint, setHint] = useState<{ id: number; columns: number } | null>(null);
 
   useEffect(() => {
+    if (IS_IOS_RUNTIME) return;
     let scale = 1;
     return listenForZoomInput(window, ({ factor, clientX, clientY }) => {
       if (!enabled) return true;
@@ -51,7 +53,7 @@ export function PinchGridHost() {
     return () => window.clearTimeout(timer);
   }, [hint]);
 
-  if (!hint) return null;
+  if (IS_IOS_RUNTIME || !hint) return null;
   return (
     <div
       role="status"

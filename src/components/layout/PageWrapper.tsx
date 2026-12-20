@@ -10,6 +10,7 @@ import { usePageEnterMotion } from '../../lib/usePageEnterMotion';
 import { SIDEBAR_MENU_BUTTON_ID } from './Topbar';
 import { PAGE_SCROLL_SCOPE, usePageScrollMemory } from '../../lib/tabs/usePageScrollMemory';
 import { useSidebarDrawer } from '../../lib/useSidebarDrawer';
+import { IS_IOS_RUNTIME } from '../../lib/platform';
 import { PAGE_PANE_ID } from '../../lib/gestures/swipeBadge';
 
 export function PageWrapper() {
@@ -62,7 +63,7 @@ export function PageWrapper() {
     <div className="flex h-full flex-col bg-background text-chrome-zinc-100 overflow-hidden font-sans">
       <Topbar />
       <div className="flex flex-1 overflow-hidden">
-        <Sidebar />
+        {!IS_IOS_RUNTIME && <Sidebar />}
         <main
           ref={mainRef}
           id={PAGE_PANE_ID}
@@ -88,7 +89,7 @@ export function PageWrapper() {
           </ScrollContainerContext.Provider>
         </main>
       </div>
-      {usesDrawer && (
+      {!IS_IOS_RUNTIME && usesDrawer && (
         <div
           data-open={isWatchSidebarOpen}
           inert={!isWatchSidebarOpen}

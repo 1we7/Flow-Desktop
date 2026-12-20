@@ -1976,8 +1976,17 @@
 /* iOS: the web view runs edge to edge, so keep the content out of the notch / Dynamic Island. */
 html.ios-runtime [data-app-content] {
   padding-top: env(safe-area-inset-top);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
 }
-html.ios-runtime {
+html.ios-runtime,
+html.ios-runtime body {
   -webkit-touch-callout: none;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
   overscroll-behavior: none;
+  touch-action: pan-x pan-y;
+}
+html.ios-runtime main {
+  -webkit-overflow-scrolling: touch;
 }

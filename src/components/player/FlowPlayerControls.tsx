@@ -67,6 +67,7 @@ import { SETTINGS } from "../../lib/settings/schema";
 import { useNumberPref } from "../../lib/usePreference";
 import { useAppSettingsStore } from "../../store/useAppSettingsStore";
 import { controlsShade, controlsShadeClasses } from "../../lib/player/controlsShade";
+import { IS_IOS_RUNTIME } from "../../lib/platform";
 import { watchSeekCollapse } from "../../lib/player/seekCollapse";
 
 export interface FlowPlayerControlsProps {
@@ -165,6 +166,8 @@ function formatTime(value: number) {
 
 export const FlowPlayerControls: React.FC<FlowPlayerControlsProps> = ({
   title,
+  isLoading = false,
+  error = null,
   containerRef,
   shouldShowControls,
   qualities = [],
@@ -650,6 +653,25 @@ export const FlowPlayerControls: React.FC<FlowPlayerControlsProps> = ({
         {shade.scrim && (
           <div className={cx("absolute inset-x-0 bottom-0 -z-10 h-[clamp(7rem,38%,12rem)] max-h-full bg-gradient-to-t to-transparent", shade.scrim, fade)} />
         )}
+        {IS_IOS_RUNTIME && shouldShowControls && !isLoading && !error && (
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+            <button
+              type="button"
+              aria-label={isPlaying ? "Pause" : "Play"}
+              onClick={(event) => {
+                event.stopPropagation();
+                togglePlay();
+              }}
+              className="pointer-events-auto grid h-14 w-14 place-items-center rounded-full bg-chrome-black/55 text-chrome-white backdrop-blur-sm transition-transform active:scale-90"
+            >
+              {isPlaying ? (
+                <Pause size={28} fill="currentColor" />
+              ) : (
+                <Play size={28} fill="currentColor" className="ml-0.5" />
+              )}
+            </button>
+          </div>
+        )}
         <div
           className="pointer-events-auto"
           onClick={(event) => event.stopPropagation()}
@@ -1049,7 +1071,7 @@ export const FlowPlayerControls: React.FC<FlowPlayerControlsProps> = ({
               {showPlayOn && (
                 <PlayOnButton className="grid h-7 w-7 place-items-center rounded-full hover:bg-chrome-white/10" iconSize={19} />
               )}
-              {showPipButton && (
+              {showPipButton && !IS_IOS_RUNTIME && (
                 <button
                   type="button"
                   title={getString('player_picture_in_picture')}

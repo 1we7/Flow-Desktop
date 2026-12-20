@@ -19,6 +19,7 @@ spec["settings"]["base"]["IPHONEOS_DEPLOYMENT_TARGET"] = "26.0"
   target["settings"]["base"] ||= {}
   target["settings"]["base"]["SWIFT_VERSION"] = "5.0"
   target["settings"]["base"]["IPHONEOS_DEPLOYMENT_TARGET"] = "26.0"
+  target["settings"]["base"]["ASSETCATALOG_COMPILER_APPICON_NAME"] = "AppIcon"
   sources = target["sources"] || []
   has_sources_dir = sources.any? { |s| (s.is_a?(Hash) ? s["path"] : s) == "Sources" }
   unless has_sources_dir

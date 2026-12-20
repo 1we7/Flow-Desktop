@@ -44,6 +44,7 @@ import type { VideoZoom } from "../../../lib/player/useVideoZoom";
 import { PlayerContextMenu, type PlayerContextMenuItem } from "./PlayerContextMenu";
 import { isPopOutWindow } from "../../../lib/api/pip";
 import { moveVideoToNewWindow } from "../../../lib/openTarget";
+import { IS_IOS_RUNTIME } from "../../../lib/platform";
 import {
   PLAYER_VIDEO_LAYER_ATTR,
   classifyPlayerPress,
@@ -92,6 +93,7 @@ type PlayerGestureOverlayProps = {
   /** Seeks from the video's own position and shows the running total. */
   seekBy: (delta: number) => void;
   onRevealControls: () => void;
+  onToggleControls?: () => void;
   isCompact?: boolean;
   /** In the pop-out window, a press that moves drags the window. */
   canDragWindow?: boolean;
@@ -176,6 +178,7 @@ export const PlayerGestureOverlay: React.FC<PlayerGestureOverlayProps> = ({
   togglePictureInPicture,
   seekBy,
   onRevealControls,
+  onToggleControls,
   isCompact = false,
   canDragWindow = false,
   canDragFrame = false,
@@ -217,6 +220,7 @@ export const PlayerGestureOverlay: React.FC<PlayerGestureOverlayProps> = ({
   const menuClosingPressRef = useRef(false);
   const layerRef = useRef<HTMLDivElement>(null);
   const lookFromRef = useRef<{ x: number; y: number } | null>(null);
+  const lastPointerTypeRef = useRef<string>("mouse");
 
   // Native and not passive, so a wheel over a 360 video zooms it instead of scrolling the page.
   useEffect(() => {
@@ -386,9 +390,11 @@ export const PlayerGestureOverlay: React.FC<PlayerGestureOverlayProps> = ({
 
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
+    lastPointerTypeRef.current = event.pointerType || "mouse";
     lookFromRef.current = null;
     clearClickTimer();
-    onRevealControls();
+    const isTouch = IS_IOS_RUNTIME || event.pointerType === "touch";
+    if (!isTouch) onRevealControls();
     menuClosingPressRef.current = Boolean(contextMenu) || settingsOpen;
     if (menuClosingPressRef.current) {
       setContextMenu(null);
@@ -397,7 +403,9 @@ export const PlayerGestureOverlay: React.FC<PlayerGestureOverlayProps> = ({
     }
     draggedRef.current = false;
     pressStartRef.current = { x: event.clientX, y: event.clientY };
-    event.currentTarget.setPointerCapture(event.pointerId);
+    if (!isTouch) {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    }
 
     if (longPressPlaybackRate === null) return;
     longPressTimerRef.current = setTimeout(() => {
@@ -494,8 +502,13 @@ export const PlayerGestureOverlay: React.FC<PlayerGestureOverlayProps> = ({
 
     clearClickTimer();
     toggledByFirstClickRef.current = false;
+    const isTouchTap = (IS_IOS_RUNTIME || lastPointerTypeRef.current === "touch") && !!onToggleControls;
     clickTimerRef.current = setTimeout(() => {
       clickTimerRef.current = null;
+      if (isTouchTap) {
+        onToggleControls();
+        return;
+      }
       toggledByFirstClickRef.current = true;
       togglePlay();
       setCenterFeedback({

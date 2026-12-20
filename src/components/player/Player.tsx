@@ -83,7 +83,8 @@ import { loudnessFactor } from "../../lib/loudness";
 import { useVideoEq } from "../../lib/audio/useVideoEq";
 import { useVolumeLevel } from "../../lib/audio/volumeBoost";
 import { adaptivePlayerAspect, useReportVideoAspect } from "../../lib/adaptivePlayer";
-import { IS_LINUX_RUNTIME } from "../../lib/platform";
+import { IS_IOS_RUNTIME, IS_LINUX_RUNTIME } from "../../lib/platform";
+import { IOS_SOURCE_SWITCH_TIMEOUT_MS, supportsNativeHls } from "../../lib/iosStream";
 import { keyBelongsToTarget } from "../../lib/shortcuts/target";
 import { useSubtitlesByDefault } from "../../lib/settings/useSubtitlesByDefault";
 import { videoPlayerKeyAction } from "../../lib/videoPlayerKeys";
@@ -696,6 +697,7 @@ export const Player: React.FC<PlayerProps> = ({
   const hasSelectedAlternateAudio =
     !!selectedAudioTrackId && !!selectedAudioTrack && !selectedAudioTrack.isDefault;
   const usesExternalAudio =
+    !IS_IOS_RUNTIME &&
     !!selectedAudioTrack?.localUrl &&
     selectedAudioTrack.available !== false &&
     !isDashPlayback &&
@@ -1330,6 +1332,8 @@ export const Player: React.FC<PlayerProps> = ({
   // every playback-state flip would re-subscribe that listener and defeat
   // memoisation on the children holding it.
   const canAutoHideChromeRef = useRef(canAutoHideChrome);
+  const controlsVisibleRef = useRef(controlsVisible);
+  controlsVisibleRef.current = controlsVisible;
   const hideDelayRef = useControlsHideDelayRef();
 
   const clearHideTimer = useCallback(() => {
@@ -1349,6 +1353,15 @@ export const Player: React.FC<PlayerProps> = ({
       if (pointerInsideRef.current) setCursorHidden(true);
     }, hideDelayRef.current);
   }, [clearHideTimer, hideDelayRef]);
+
+  const toggleControls = useCallback(() => {
+    if (controlsVisibleRef.current && canAutoHideChromeRef.current && !keyboardFocusInsideRef.current) {
+      clearHideTimer();
+      setControlsVisible(false);
+      return;
+    }
+    revealControls();
+  }, [clearHideTimer, revealControls]);
 
   useEffect(() => {
     canAutoHideChromeRef.current = canAutoHideChrome;
@@ -2038,6 +2051,17 @@ export const Player: React.FC<PlayerProps> = ({
         : url;
 
     if (!Hls.isSupported()) {
+      if (supportsNativeHls(video)) {
+        logPlayerEventRef.current("hls-native-attach", { hlsManifestUrl });
+        video.src = hlsManifestUrl;
+        if (desiredPlayingRef.current) void video.play().catch(() => {});
+        return () => {
+          video.pause();
+          video.removeAttribute("src");
+          video.load();
+          clearLiveTiming(video);
+        };
+      }
       logPlayerEventRef.current("hls-mse-unsupported", { hlsManifestUrl });
       fireRetrySourceRef.current("hls:mse-unsupported");
       return;
@@ -2370,13 +2394,14 @@ export const Player: React.FC<PlayerProps> = ({
   useEffect(() => {
     if (!isSourceSwitching) return;
     const startedAt = Date.now();
+    const switchTimeoutMs = IS_IOS_RUNTIME ? IOS_SOURCE_SWITCH_TIMEOUT_MS : SOURCE_SWITCH_TIMEOUT_MS;
     const timer = window.setTimeout(() => {
       const video = videoRef.current;
       if (!video || !sourceSwitchingRef.current) return;
-      if (!hasSourceSwitchTimedOut(startedAt, Date.now(), video.readyState)) return;
+      if (!hasSourceSwitchTimedOut(startedAt, Date.now(), video.readyState, switchTimeoutMs)) return;
       logPlayerEventRef.current("source-switch-timeout", { waitedMs: Date.now() - startedAt });
       fireRetrySourceRef.current("source-switch-timeout");
-    }, SOURCE_SWITCH_TIMEOUT_MS);
+    }, switchTimeoutMs);
     return () => window.clearTimeout(timer);
   }, [isSourceSwitching, mediaIdentity]);
 
@@ -3053,6 +3078,7 @@ export const Player: React.FC<PlayerProps> = ({
         togglePictureInPicture={togglePictureInPicture}
         seekBy={seekBy}
         onRevealControls={revealControls}
+        onToggleControls={toggleControls}
         isCompact={isPipMode}
         canDragWindow={isPopOut}
         canDragFrame={isPipMode && !isPopOut && !isFullscreen}

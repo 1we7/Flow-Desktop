@@ -21,7 +21,12 @@ import { recoveryPosition } from "./playerProgress";
 import { recordAutoReResolve, shouldAutoReResolve, type ReResolveHistory } from "./videoRecoveryPolicy";
 import { isFinishedPosition, resumeStartSeconds } from "./resumePolicy";
 import { useAppSettingsStore } from "../store/useAppSettingsStore";
-import { IS_LINUX_RUNTIME } from "./platform";
+import { IS_IOS_RUNTIME, IS_LINUX_RUNTIME } from "./platform";
+import {
+  computeIosSourceModes,
+  IOS_HARD_RETRY_TIMEOUT_MS,
+  pickIosDirectVariant,
+} from "./iosStream";
 import type {
   AudioTrack,
   CaptionTrack,
@@ -149,7 +154,14 @@ const browserSupportsDash = (info: StreamInfo) =>
  * downloads a whole fragmented MP4 before it reports any metadata, so a long video sat on
  * a black picture for the full 30 second timeout there before HLS was tried (#935).
  */
-export const computeAvailableSourceModes = (info: StreamInfo, isLinux = IS_LINUX_RUNTIME): SourceMode[] => {
+export const computeAvailableSourceModes = (
+  info: StreamInfo,
+  isLinux = IS_LINUX_RUNTIME,
+  isIos = IS_IOS_RUNTIME,
+): SourceMode[] => {
+  if (isIos) {
+    return computeIosSourceModes(info);
+  }
   const modes: SourceMode[] = [];
   const isLive = !!info.isLive;
 
@@ -168,7 +180,18 @@ export const computeAvailableSourceModes = (info: StreamInfo, isLinux = IS_LINUX
   return modes;
 };
 
-const pickDirectVariantUrl = (info: StreamInfo, qualityId: string, preferredCodec: string): string | null => {
+const pickDirectVariantUrl = (
+  info: StreamInfo,
+  qualityId: string,
+  preferredCodec: string,
+  isIos = IS_IOS_RUNTIME,
+): string | null => {
+  if (isIos) {
+    const variants = info.variants || [];
+    const byId = qualityId && qualityId !== "auto" ? variants.find((v) => v.id === qualityId && v.isPlayable && v.hasAudio) : null;
+    const chosen = byId ?? pickIosDirectVariant(variants, qualityId === "auto" ? "Auto" : qualityId, preferredCodec);
+    return chosen?.localUrl || info.localUrl || null;
+  }
   const canUseAdaptive = (info.audioTracks || []).some((track) => !!track.localUrl);
   let chosen: StreamVariant | null = null;
   if (!qualityId || qualityId === "auto") {
@@ -417,7 +440,7 @@ export function useVideoStream(videoId: string | undefined): VideoStream {
         setLoudnessDb(info.loudnessDb ?? null);
         setIsLive(!!info.isLive);
 
-        const canUseAdaptive = (info.audioTracks || []).some((track) => !!track.localUrl);
+        const canUseAdaptive = !IS_IOS_RUNTIME && (info.audioTracks || []).some((track) => !!track.localUrl);
         const preferredVariant = selectPreferredStreamVariant(
           info.variants || [],
           preferredQuality,
@@ -514,8 +537,11 @@ export function useVideoStream(videoId: string | undefined): VideoStream {
         setSelectedQualityId("auto");
         setIsPlaying(true);
         if (dashManifestUrl) return;
-        const canUseAdaptive = audioTracks.some((track) => !!track.localUrl);
-        const chosenVariant = selectVariantByBandwidth(streamVariants, canUseAdaptive, preferredCodec);
+        if (IS_IOS_RUNTIME && hlsManifestUrl) return;
+        const canUseAdaptive = !IS_IOS_RUNTIME && audioTracks.some((track) => !!track.localUrl);
+        const chosenVariant = IS_IOS_RUNTIME
+          ? pickIosDirectVariant(streamVariants, "Auto", preferredCodec)
+          : selectVariantByBandwidth(streamVariants, canUseAdaptive, preferredCodec);
         if (chosenVariant) {
           handResumeToSource(positionNow());
           setStreamUrl(chosenVariant.localUrl);
@@ -524,6 +550,7 @@ export function useVideoStream(videoId: string | undefined): VideoStream {
       }
 
       if (!variant.isPlayable) return;
+      if (IS_IOS_RUNTIME && !variant.hasAudio) return;
       if (!dashManifestUrl && !variant.hasAudio && !audioTracks.some((track) => !!track.localUrl)) return;
 
       if (dashManifestUrl) {
@@ -531,12 +558,16 @@ export function useVideoStream(videoId: string | undefined): VideoStream {
         setIsPlaying(true);
         return;
       }
+      if (IS_IOS_RUNTIME && hlsManifestUrl) {
+        setHlsManifestUrl(null);
+        setSourceMode("direct");
+      }
       handResumeToSource(positionNow());
       setSelectedQualityId(variant.id);
       setStreamUrl(variant.localUrl);
       setIsPlaying(true);
     },
-    [audioTracks, dashManifestUrl, preferredCodec, setIsPlaying, streamVariants, handResumeToSource],
+    [audioTracks, dashManifestUrl, hlsManifestUrl, preferredCodec, setIsPlaying, streamVariants, handResumeToSource],
   );
 
   const onRetrySource = useCallback(
@@ -662,7 +693,10 @@ export function useVideoStream(videoId: string | undefined): VideoStream {
     // A hard retry exists because the resolved URLs stopped working, so it has
     // to walk a fresh client ladder rather than be handed the same answer again.
     invalidateStreamInfo(currentVideo.id);
-    void resolveStreamInfo(currentVideo.id, { refresh: true, timeoutMs: HARD_RETRY_TIMEOUT_MS })
+    void resolveStreamInfo(currentVideo.id, {
+      refresh: true,
+      timeoutMs: IS_IOS_RUNTIME ? IOS_HARD_RETRY_TIMEOUT_MS : HARD_RETRY_TIMEOUT_MS,
+    })
       .then((info) => {
         if (!isCurrentLoad()) return;
         streamInfoRef.current = info;
@@ -674,7 +708,7 @@ export function useVideoStream(videoId: string | undefined): VideoStream {
         setProjection(info.projection ?? null);
         setLoudnessDb(info.loudnessDb ?? null);
         setIsLive(!!info.isLive);
-        const canUseAdaptive = (info.audioTracks || []).some((track) => !!track.localUrl);
+        const canUseAdaptive = !IS_IOS_RUNTIME && (info.audioTracks || []).some((track) => !!track.localUrl);
         const preferredVariant = selectPreferredStreamVariant(
           info.variants || [],
           preferredQuality,

@@ -12,7 +12,7 @@ import { releaseBottomSpace, reserveBottomSpace } from "../../lib/bottomChrome";
  *
  * Order matches the tabs in FlowTabBar.swift.
  */
-const TAB_ROUTES = ["/", "/shorts", "/music", "/subscriptions", "/library"] as const;
+const TAB_ROUTES = ["/", "/subscriptions", "/library"] as const;
 
 const LIBRARY_PREFIXES = [
   "/library",
@@ -33,10 +33,8 @@ const LIBRARY_PREFIXES = [
 /** Which tab a path belongs to, or -1 for pages that keep whatever tab is highlighted. */
 export function tabForPath(pathname: string): number {
   if (pathname === "/" || pathname === "/feed") return 0;
-  if (pathname.startsWith("/shorts")) return 1;
-  if (pathname.startsWith("/music") || pathname === "/albums") return 2;
-  if (pathname.startsWith("/subscriptions")) return 3;
-  if (LIBRARY_PREFIXES.some((prefix) => pathname.startsWith(prefix))) return 4;
+  if (pathname.startsWith("/subscriptions")) return 1;
+  if (LIBRARY_PREFIXES.some((prefix) => pathname.startsWith(prefix))) return 2;
   return -1;
 }
 

@@ -36,8 +36,6 @@ final class FlowTabBar: NSObject, UITabBarDelegate {
     // Order matches TAB_ROUTES in src/components/layout/IosTabBridge.tsx.
     private let tabs: [(title: String, symbol: String)] = [
         ("Home", "house"),
-        ("Shorts", "play.rectangle.on.rectangle"),
-        ("Music", "music.note"),
         ("Subs", "rectangle.stack.badge.play"),
         ("Library", "books.vertical"),
     ]

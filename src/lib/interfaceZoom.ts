@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 
 import { isPopOutWindow } from "./api/pip";
+import { IS_IOS_RUNTIME } from "./platform";
 import { SETTINGS } from "./settings/schema";
 import { useAppSettingsStore } from "../store/useAppSettingsStore";
 
@@ -34,7 +35,7 @@ export const currentInterfaceZoom = () => readInterfaceZoom(useAppSettingsStore.
 export function useInterfaceZoom(): void {
   const zoom = useAppSettingsStore((state) => readInterfaceZoom(state.values[SETTINGS.INTERFACE_ZOOM]));
   useEffect(() => {
-    if (isPopOutWindow()) return;
+    if (IS_IOS_RUNTIME || isPopOutWindow()) return;
     void getCurrentWebview()
       .setZoom(zoom)
       .catch((error: unknown) => console.warn("Failed to set the interface size", error));

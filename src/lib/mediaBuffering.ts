@@ -71,8 +71,13 @@ export const SOURCE_SWITCH_TIMEOUT_MS = 30_000;
  * source's metadata arrives, and a paused element never counts as buffering, so
  * the stall watchdog cannot see a source that never answers.
  */
-export function hasSourceSwitchTimedOut(startedAt: number, now: number, readyState: number): boolean {
-  return readyState < HAVE_METADATA && now - startedAt >= SOURCE_SWITCH_TIMEOUT_MS;
+export function hasSourceSwitchTimedOut(
+  startedAt: number,
+  now: number,
+  readyState: number,
+  timeoutMs = SOURCE_SWITCH_TIMEOUT_MS,
+): boolean {
+  return readyState < HAVE_METADATA && now - startedAt >= timeoutMs;
 }
 
 /** Whether `time` lies inside one of the element's buffered ranges. */

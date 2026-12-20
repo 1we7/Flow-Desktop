@@ -13,7 +13,7 @@ import { NotificationsBell } from '../notifications/NotificationsBell';
 import { activeTab, useTabsStore } from '../../store/useTabsStore';
 import { ProfileMenuButton } from '../profiles/ProfileMenuButton';
 import { useSidebarDrawer } from '../../lib/useSidebarDrawer';
-import { IS_MACOS_RUNTIME } from '../../lib/platform';
+import { IS_IOS_RUNTIME, IS_MACOS_RUNTIME } from '../../lib/platform';
 import { useMacButtonsInTopBar, useMacTrafficLightsRoom, useWindowButtonsPlace } from '../../lib/windowButtons';
 import { WindowButtons } from './WindowButtons';
 
@@ -60,16 +60,29 @@ export function Topbar() {
       }`}
     >
       {/* Left */}
-      <div {...dragRegion} className="flex min-w-0 items-center gap-2">
-        <IconButton
-          id={SIDEBAR_MENU_BUTTON_ID}
-          aria-label={getString('sidebar_menu')}
-          aria-expanded={sidebarOpen}
-          onClick={usesDrawer ? toggleWatchSidebar : toggleSidebar}
-        >
-          {sidebarOpen ? <PanelLeftClose className="rtl:-scale-x-100" /> : <PanelLeftOpen className="rtl:-scale-x-100" />}
-        </IconButton>
-        {usesDrawer && tabCount > 1 && (
+      <div {...dragRegion} className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+        {IS_IOS_RUNTIME ? (
+          canGoBack && (
+            <IconButton
+              title={getString('topbar_back')}
+              aria-label={getString('topbar_back')}
+              onClick={() => navigate(-1)}
+              className="text-chrome-neutral-200"
+            >
+              <ArrowLeft className="rtl:-scale-x-100" />
+            </IconButton>
+          )
+        ) : (
+          <IconButton
+            id={SIDEBAR_MENU_BUTTON_ID}
+            aria-label={getString('sidebar_menu')}
+            aria-expanded={sidebarOpen}
+            onClick={usesDrawer ? toggleWatchSidebar : toggleSidebar}
+          >
+            {sidebarOpen ? <PanelLeftClose className="rtl:-scale-x-100" /> : <PanelLeftOpen className="rtl:-scale-x-100" />}
+          </IconButton>
+        )}
+        {!IS_IOS_RUNTIME && usesDrawer && tabCount > 1 && (
           <IconButton
             aria-label={getString('tabs_show', tabCount)}
             title={getString('tabs_show', tabCount)}
@@ -81,8 +94,8 @@ export function Topbar() {
           </IconButton>
         )}
         {showAppLogo && (
-          <div className="cursor-pointer" onClick={() => navigate('/')}>
-            <Logo size={36} showText={true} />
+          <div className="cursor-pointer shrink-0" onClick={() => navigate('/')}>
+            <Logo size={IS_IOS_RUNTIME ? 28 : 36} showText={!IS_IOS_RUNTIME} />
           </div>
         )}
         <div className="hidden ms-1 items-center sm:flex">
@@ -108,14 +121,14 @@ export function Topbar() {
       </div>
 
       {/* Center - Search */}
-      <div {...dragRegion} className="flex max-w-[720px] flex-1 items-center justify-center px-4 md:px-8">
+      <div {...dragRegion} className={`flex max-w-[720px] flex-1 min-w-0 items-center justify-center ${IS_IOS_RUNTIME ? 'px-2' : 'px-4 md:px-8'}`}>
         <TopbarSearch />
       </div>
 
       {/* Right */}
-      <div {...dragRegion} className="flex items-center gap-2">
+      <div {...dragRegion} className={`flex items-center ${IS_IOS_RUNTIME ? 'gap-1' : 'gap-2'}`}>
         <NotificationsBell />
-        {showDeepFlow && (
+        {!IS_IOS_RUNTIME && showDeepFlow && (
           <IconButton
             onClick={() => {
               void toggleDeepFlow();
