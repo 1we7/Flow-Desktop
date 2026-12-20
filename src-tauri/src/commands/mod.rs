@@ -12,6 +12,7 @@ pub mod downloads;
 pub mod external;
 pub mod files;
 pub mod gestures;
+pub mod ios_tabbar;
 pub mod home_feed;
 pub mod linked;
 pub mod live;

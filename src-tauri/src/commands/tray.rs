@@ -1,3 +1,4 @@
+#[cfg(desktop)]
 use tauri::window::{ProgressBarState, ProgressBarStatus};
 use tauri::{AppHandle, Manager, State, WebviewWindow};
 
@@ -76,25 +77,33 @@ pub async fn set_download_progress(
     count: u32,
     paused: bool,
 ) -> Result<(), ErrorResponse> {
-    let Some(window) = app.get_webview_window("main") else {
-        return Ok(());
-    };
-    let status = match (count, paused, percent) {
-        (0, _, _) => ProgressBarStatus::None,
-        (_, true, _) => ProgressBarStatus::Paused,
-        (_, false, None) => ProgressBarStatus::Indeterminate,
-        (_, false, Some(_)) => ProgressBarStatus::Normal,
-    };
-    window
-        .set_progress_bar(ProgressBarState {
-            status: Some(status),
-            progress: percent.map(|value| value.min(100)),
-        })
-        .map_err(|error| ErrorResponse::from(AppError::Internal(error.to_string())))?;
-    // Windows has no badge count, and its progress bar says enough.
-    #[cfg(not(windows))]
-    window
-        .set_badge_count((count > 0).then_some(i64::from(count)))
-        .map_err(|error| ErrorResponse::from(AppError::Internal(error.to_string())))?;
-    Ok(())
+    #[cfg(not(desktop))]
+    {
+        let _ = (app, percent, count, paused);
+        Ok(())
+    }
+    #[cfg(desktop)]
+    {
+        let Some(window) = app.get_webview_window("main") else {
+            return Ok(());
+        };
+        let status = match (count, paused, percent) {
+            (0, _, _) => ProgressBarStatus::None,
+            (_, true, _) => ProgressBarStatus::Paused,
+            (_, false, None) => ProgressBarStatus::Indeterminate,
+            (_, false, Some(_)) => ProgressBarStatus::Normal,
+        };
+        window
+            .set_progress_bar(ProgressBarState {
+                status: Some(status),
+                progress: percent.map(|value| value.min(100)),
+            })
+            .map_err(|error| ErrorResponse::from(AppError::Internal(error.to_string())))?;
+        // Windows has no badge count, and its progress bar says enough.
+        #[cfg(not(windows))]
+        window
+            .set_badge_count((count > 0).then_some(i64::from(count)))
+            .map_err(|error| ErrorResponse::from(AppError::Internal(error.to_string())))?;
+        Ok(())
+    }
 }

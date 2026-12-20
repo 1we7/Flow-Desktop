@@ -34,9 +34,7 @@ tauri-plugin-os = "2"
 tauri-plugin-notification = "2"
 # Deep linking: the flow:// scheme the browser extension hands off to.
 tauri-plugin-deep-link = "2"
-# In-app updates: signature-verified GitHub-releases updater + relaunch after install.
-tauri-plugin-updater = "2"
-tauri-plugin-process = "2"
+# (The in-app updater, process plugin and Trash are desktop-only: see the cfg(not(ios/android)) table below.)
 
 # Core Async & Serialization
 tokio = { version = "1", features = ["full"] }
@@ -121,7 +119,6 @@ quick-xml = "0.42"
 # Reading the segment index of fragmented MP4 audio, to serve it as HLS.
 mp4-atom = { version = "0.17", default-features = false }
 deunicode = "1.6.2"
-trash = "5"
 encoding_rs = "0.8"
 
 # Movies & TV extension host (src/media_ext). Extensions are JS run on embedded QuickJS without
@@ -180,6 +177,12 @@ block2 = "0.6"
 apple-native-keyring-store = { version = "1", features = ["keychain"] }
 # statfs, to tell a read-only app location (a disk image, a translocated copy) from Applications.
 libc = "0.2"
+
+# Desktop only: no updater, relaunch or Trash on iOS (Feather/AltStore install the updates).
+[target.'cfg(not(any(target_os = "ios", target_os = "android")))'.dependencies]
+tauri-plugin-updater = "2"
+tauri-plugin-process = "2"
+trash = "5"
 
 [target.'cfg(any(target_os = "macos", windows, target_os = "linux"))'.dependencies]
 tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }

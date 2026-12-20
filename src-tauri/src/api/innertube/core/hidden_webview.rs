@@ -133,9 +133,10 @@ pub async fn run(
                     &label,
                     tauri::WebviewUrl::External(url),
                 )
-                .visible(false)
-                .skip_taskbar(true)
-                .focused(false);
+                .visible(false);
+                // Taskbar and focus belong to desktop windows.
+                #[cfg(desktop)]
+                let builder = builder.skip_taskbar(true).focused(false);
                 // WebView2 won't open a second webview on the main window's data
                 // directory with different arguments (see `webview2`).
                 #[cfg(windows)]

@@ -36,6 +36,7 @@ import { takeSwitchingTo } from "./lib/profiles/switchProfile";
 
 import { PageWrapper } from "./components/layout/PageWrapper";
 import { TitleBar } from "./components/layout/TitleBar";
+import { IosTabBridge } from "./components/layout/IosTabBridge";
 
 import Home from "./pages/Home";
 import MusicHome from "./pages/music/MusicHome";
@@ -301,6 +302,7 @@ function App() {
       <TitlePlayerHost />
       <TitleDownloadsHost />
       <MediaSourcesUpdater />
+      <IosTabBridge />
       <TitleBar shown={titleBar.shown} revealable={titleBar.revealable} />
       <div data-app-content className="relative min-h-0 flex-1">
       <Routes>

@@ -559,6 +559,7 @@ pub async fn local_media_trash(
     Ok(())
 }
 
+#[cfg(desktop)]
 fn move_to_trash(path: &Path) -> Result<(), trash::Error> {
     #[cfg_attr(not(target_os = "macos"), allow(unused_mut))]
     let mut context = trash::TrashContext::default();
@@ -569,6 +570,16 @@ fn move_to_trash(path: &Path) -> Result<(), trash::Error> {
         context.set_delete_method(DeleteMethod::NsFileManager);
     }
     context.delete(path)
+}
+
+/// iOS has no Trash: deleting is permanent there.
+#[cfg(not(desktop))]
+fn move_to_trash(path: &Path) -> std::io::Result<()> {
+    if path.is_dir() {
+        std::fs::remove_dir_all(path)
+    } else {
+        std::fs::remove_file(path)
+    }
 }
 
 /// The indexed path, resolved and checked against the folders as they are right now.

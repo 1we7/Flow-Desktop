@@ -1,0 +1,43 @@
+# Flow for iOS: builds an UNSIGNED .ipa. Sign and install it on your iPhone with Feather.
+workflows:
+  flow-ios-unsigned:
+    name: Flow iOS (unsigned IPA for Feather)
+    instance_type: mac_mini_m2
+    max_build_duration: 120
+    environment:
+      xcode: latest # Liquid Glass needs the iOS 26 SDK (Xcode 26 or newer)
+      node: 22.12.0
+    scripts:
+      - name: Install toolchain (Rust, pnpm, XcodeGen)
+        script: |
+          set -eo pipefail
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+          source "$HOME/.cargo/env"
+          rustup target add aarch64-apple-ios
+          npm install -g pnpm@11.9.0
+          brew install xcodegen
+      - name: Install JavaScript dependencies
+        script: |
+          set -eo pipefail
+          pnpm install --frozen-lockfile
+      - name: Prepare the iOS project
+        script: |
+          set -eo pipefail
+          source "$HOME/.cargo/env"
+          bash scripts/ios/prepare.sh
+      - name: Build the unsigned IPA
+        script: |
+          set -eo pipefail
+          source "$HOME/.cargo/env"
+          pnpm tauri ios build --no-sign --ci --target aarch64 2>&1 | tee build.log
+      - name: Collect the IPA
+        script: |
+          set -eo pipefail
+          mkdir -p artifacts
+          IPA="$(find src-tauri/gen/apple -name '*.ipa' | head -n 1)"
+          test -n "$IPA" || { echo "No .ipa found"; exit 1; }
+          cp "$IPA" artifacts/Flow-unsigned.ipa
+          ls -lh artifacts
+    artifacts:
+      - artifacts/*.ipa
+      - build.log

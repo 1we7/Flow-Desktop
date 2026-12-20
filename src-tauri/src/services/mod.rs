@@ -8,8 +8,16 @@ pub mod home_feed;
 #[cfg(windows)]
 pub mod jump_list;
 mod launcher_icon;
+#[cfg(desktop)]
+pub mod media_keys;
+#[cfg(not(desktop))]
+#[path = "media_keys_mobile.rs"]
 pub mod media_keys;
 pub mod music_service;
+#[cfg(desktop)]
+pub mod music_tray;
+#[cfg(not(desktop))]
+#[path = "music_tray_mobile.rs"]
 pub mod music_tray;
 pub mod notes_service;
 pub mod notification_service;

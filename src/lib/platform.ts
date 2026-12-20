@@ -25,5 +25,19 @@ export const IS_MACOS_RUNTIME = (() => {
   }
 })();
 
-// Native macOS chrome sits outside the webview's content area.
-export const APP_TITLEBAR_HEIGHT = IS_MACOS_RUNTIME ? 0 : 32;
+export const IS_IOS_RUNTIME = (() => {
+  try {
+    if (platform() === "ios") return true;
+  } catch {
+    // Not running under Tauri (tests, browser): fall through to the user agent.
+  }
+  return typeof navigator !== "undefined" && /iPhone|iPad|iPod/i.test(navigator.userAgent);
+})();
+
+// Lets the stylesheet reserve the notch / Dynamic Island strip (App.css, `.ios-runtime`).
+if (IS_IOS_RUNTIME && typeof document !== "undefined") {
+  document.documentElement.classList.add("ios-runtime");
+}
+
+// Native macOS chrome sits outside the webview's content area; iOS has no window chrome at all.
+export const APP_TITLEBAR_HEIGHT = IS_MACOS_RUNTIME || IS_IOS_RUNTIME ? 0 : 32;

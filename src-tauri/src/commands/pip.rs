@@ -114,6 +114,20 @@ fn pip_origin<R: Runtime>(app: &AppHandle<R>) -> Option<(f64, f64)> {
     ))
 }
 
+/// The pop-out player is a second window; iOS has one window, so the frontend uses the in-app mini player.
+#[cfg(not(desktop))]
+#[tauri::command]
+pub async fn open_pip_window<R: Runtime>(
+    _app: AppHandle<R>,
+    _window: tauri::WebviewWindow<R>,
+    _state: State<'_, PipState>,
+    _session: PipSession,
+) -> Result<(), ErrorResponse> {
+    Err(ErrorResponse::from(AppError::Internal(
+        "The pop-out player is not available on this device".to_string(),
+    )))
+}
+
 /// Hands playback to a real top-level OS window: independently movable and
 /// resizable, optionally always-on-top, and free to live on another monitor or
 /// virtual desktop. Re-invoking this while the pop-out is open replaces its
@@ -123,6 +137,7 @@ fn pip_origin<R: Runtime>(app: &AppHandle<R>) -> Option<(f64, f64)> {
 /// webview there deadlocks on Windows — WebView2 finishes creation through the
 /// message loop this call would be blocking. Async moves it to a worker thread
 /// that dispatches the build to a main thread still free to pump messages.
+#[cfg(desktop)]
 #[tauri::command]
 pub async fn open_pip_window<R: Runtime>(
     app: AppHandle<R>,

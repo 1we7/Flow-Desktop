@@ -28,6 +28,8 @@ mod linux_page_height;
 #[cfg(any(target_os = "linux", test))]
 mod linux_startup;
 mod linux_system;
+#[cfg(target_os = "ios")]
+mod ios_tabbar;
 mod local_media;
 #[cfg(target_os = "macos")]
 mod macos_dock;
@@ -83,6 +85,7 @@ use commands::diagnostics::{
     start_graphics_trial, startup_render_ok, update_package_check, updates_supported,
 };
 use commands::discord::{clear_discord_presence, set_discord_presence};
+use commands::ios_tabbar::{ios_tabbar_hidden, ios_tabbar_select};
 use commands::downloads::{
     DownloadManager, cancel_download, clear_downloads, create_download_collection,
     delete_download_collections, delete_downloads, discard_download, find_earlier_downloads,
@@ -825,6 +828,10 @@ pub fn run() {
                 });
             }
 
+            // The Liquid Glass tab bar lives in Swift (ios/FlowTabBar.swift).
+            #[cfg(target_os = "ios")]
+            ios_tabbar::install(app.handle());
+
             // Loopback bridge for the browser extension's silent handoff path.
             tauri::async_runtime::spawn(bridge::start(app.handle().clone()));
 
@@ -1365,6 +1372,9 @@ pub fn run() {
             // --- Discord Rich Presence ---
             set_discord_presence,
             clear_discord_presence,
+            // --- iOS native tab bar (no-ops elsewhere) ---
+            ios_tabbar_select,
+            ios_tabbar_hidden,
             // --- Music tray ---
             music_tray_supported,
             music_tray_update,

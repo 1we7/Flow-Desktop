@@ -1,0 +1,17 @@
+{
+  "bundle": {
+    "createUpdaterArtifacts": false,
+    "iOS": {
+      "minimumSystemVersion": "26.0"
+    }
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Flow",
+        "generalAutofillEnabled": false
+      }
+    ]
+  }
+}

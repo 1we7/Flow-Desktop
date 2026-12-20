@@ -1972,3 +1972,12 @@
 .title-hero-progress[data-paused="true"] {
   animation-play-state: paused;
 }
+
+/* iOS: the web view runs edge to edge, so keep the content out of the notch / Dynamic Island. */
+html.ios-runtime [data-app-content] {
+  padding-top: env(safe-area-inset-top);
+}
+html.ios-runtime {
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}

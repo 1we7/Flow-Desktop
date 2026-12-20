@@ -87,6 +87,7 @@ fn placement<R: Runtime>(opener: &WebviewWindow<R>) -> Option<(f64, f64, f64, f6
     Some((x, y, width, height))
 }
 
+#[cfg(desktop)]
 /// Opens another full Flow window. Built from the main window's own config, so
 /// it gets the same decorations, size limits and webview arguments on every
 /// platform (`WebView2` refuses a second environment with different arguments).
@@ -159,6 +160,16 @@ pub fn open_app_window_with<R: Runtime>(
     let _ = window.set_focus();
     tracing::info!(window = %label, "app_window_opened");
     Ok(label)
+}
+
+/// Extra windows are a desktop feature; iOS has a single window.
+#[cfg(not(desktop))]
+pub fn open_app_window_with<R: Runtime>(
+    _app: &AppHandle<R>,
+    _opener: Option<&WebviewWindow<R>>,
+    _session: AppWindowSession,
+) -> Result<String, ErrorResponse> {
+    Err(internal("Extra windows are not available on this device".into()))
 }
 
 /// Deliberately `async`, for the same `WebView2` reason as `open_pip_window`: a

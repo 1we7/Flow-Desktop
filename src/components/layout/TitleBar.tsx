@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { getString } from "../../lib/i18n/index";
-import { APP_TITLEBAR_HEIGHT, IS_MACOS_RUNTIME } from "../../lib/platform";
+import { APP_TITLEBAR_HEIGHT, IS_IOS_RUNTIME, IS_MACOS_RUNTIME } from "../../lib/platform";
 import { useNativeWindowTitle } from "../../lib/useNativeWindowTitle";
 import { useResolvedWindowTitle } from "../../lib/useResolvedWindowTitle";
 import { useWindowControls } from "../../lib/useWindowControls";
@@ -58,6 +58,9 @@ export function TitleBar({ shown, revealable = false }: { shown: boolean; reveal
   useEffect(() => {
     if (!revealable) setRevealed(false);
   }, [revealable]);
+
+  // iOS has no window chrome: the status bar and the native tab bar frame the app.
+  if (IS_IOS_RUNTIME) return null;
 
   // macOS draws its own bar. With the traffic lights over the top bar, a screen without one
   // keeps a strip for them to sit in and the window to be dragged by.
