@@ -6,7 +6,7 @@ workflows:
     max_build_duration: 120
     environment:
       xcode: latest # Liquid Glass needs the iOS 26 SDK (Xcode 26 or newer)
-      node: 22.12.0
+      node: 22.14.0 # pnpm 11 needs Node 22.13 or newer
     scripts:
       - name: Install toolchain (Rust, pnpm, XcodeGen)
         script: |
