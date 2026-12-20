@@ -35,6 +35,11 @@ fn main() {
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
         build_dock_tile();
     }
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("ios") {
+        // The tab bar's Swift functions live in the Xcode app target, not in this crate. Only the
+        // static library is used on iOS, but cargo also links the cdylib, which cannot see them.
+        println!("cargo:rustc-link-arg-cdylib=-Wl,-undefined,dynamic_lookup");
+    }
     tauri_build::build()
 }
 
