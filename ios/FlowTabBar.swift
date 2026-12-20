@@ -80,7 +80,14 @@ final class FlowTabBar: NSObject, UITabBarDelegate {
             self.bar.alpha = hidden ? 0 : 1
         }
         bar.isUserInteractionEnabled = !hidden
-        flowTabEvent(1, hidden ? 0 : Double(bar.bounds.height))
+        flowTabEvent(1, hidden ? 0 : Double(currentHeight()))
+    }
+
+    /// The bar's height before its first layout pass is 0, so ask it how tall it wants to be.
+    private func currentHeight() -> CGFloat {
+        if bar.bounds.height > 0 { return bar.bounds.height }
+        let width = bar.superview?.bounds.width ?? UIScreen.main.bounds.width
+        return bar.sizeThatFits(CGSize(width: width, height: 0)).height
     }
 
     func tabBar(_ tabBar: UITabBar, didSelect item: UITabBarItem) {

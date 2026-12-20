@@ -5,35 +5,36 @@ workflows:
     instance_type: mac_mini_m2
     max_build_duration: 120
     environment:
-      xcode: latest
-      node: 22.13.0
+      xcode: latest # Liquid Glass needs the iOS 26 SDK (Xcode 26 or newer)
+      node: 22.12.0
     scripts:
-      - name: Install toolchain (Rust, Yarn, XcodeGen)
+      - name: Install toolchain (Rust, pnpm, XcodeGen)
         script: |
           set -eo pipefail
           curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
           source "$HOME/.cargo/env"
           rustup target add aarch64-apple-ios
-          corepack enable
+          npm install -g pnpm@11.9.0
           brew install xcodegen
-
       - name: Install JavaScript dependencies
         script: |
           set -eo pipefail
-          corepack yarn install --immutable
-
+          # The repo must hold the whole Flow Desktop project, not only the iOS files: without its
+          # package.json pnpm picks up whatever manifest it finds in a parent folder.
+          test -f package.json || { echo "package.json is missing: restore the full Flow Desktop sources"; exit 1; }
+          test -f pnpm-lock.yaml || { echo "pnpm-lock.yaml is missing"; exit 1; }
+          pnpm --version
+          pnpm install --frozen-lockfile
       - name: Prepare the iOS project
         script: |
           set -eo pipefail
           source "$HOME/.cargo/env"
           bash scripts/ios/prepare.sh
-
       - name: Build the unsigned IPA
         script: |
           set -eo pipefail
           source "$HOME/.cargo/env"
-          corepack yarn tauri ios build --no-sign --ci --target aarch64 2>&1 | tee build.log
-
+          pnpm tauri ios build --no-sign --ci --target aarch64 2>&1 | tee build.log
       - name: Collect the IPA
         script: |
           set -eo pipefail
@@ -42,7 +43,6 @@ workflows:
           test -n "$IPA" || { echo "No .ipa found"; exit 1; }
           cp "$IPA" artifacts/Flow-unsigned.ipa
           ls -lh artifacts
-
     artifacts:
       - artifacts/*.ipa
       - build.log

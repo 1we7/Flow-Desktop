@@ -178,6 +178,10 @@ apple-native-keyring-store = { version = "1", features = ["keychain"] }
 # statfs, to tell a read-only app location (a disk image, a translocated copy) from Applications.
 libc = "0.2"
 
+# iOS has no Keychain crate of its own here: secrets (sync keys, tokens) go to the protected-data store.
+[target.'cfg(target_os = "ios")'.dependencies]
+apple-native-keyring-store = { version = "1", features = ["protected"] }
+
 # Desktop only: no updater, relaunch or Trash on iOS (Feather/AltStore install the updates).
 [target.'cfg(not(any(target_os = "ios", target_os = "android")))'.dependencies]
 tauri-plugin-updater = "2"

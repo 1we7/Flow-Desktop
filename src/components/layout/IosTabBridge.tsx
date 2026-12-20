@@ -69,6 +69,8 @@ export function IosTabBridge() {
         if (route) navigate(route);
       }),
       listen<number>("flow:ios-tabbar-height", (event) => {
+        // 0 means "hidden" or "not laid out yet": keep the last real height for when it comes back.
+        if (event.payload <= 0) return;
         height.current = event.payload;
         if (!hiddenRef.current) reserveBottomSpace(key.current, Math.round(event.payload));
       }),
