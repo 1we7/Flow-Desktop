@@ -4,6 +4,8 @@
 //! top bar" builds the windows with the traffic lights over Flow's top bar; Tauri places them only
 //! when a window is built, so that choice applies on the next launch.
 
+#[cfg(not(desktop))]
+use crate::mobile_window::MobileWindow;
 use std::path::Path;
 use std::sync::Mutex;
 

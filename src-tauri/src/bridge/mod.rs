@@ -16,6 +16,8 @@
 //! `Origin` (when present) must be an allow-listed YouTube origin, GET/OPTIONS
 //! only, and every field is validated before it reaches any command.
 
+#[cfg(not(desktop))]
+use crate::mobile_window::MobileWindow;
 use tauri::{AppHandle, Emitter, Manager};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};

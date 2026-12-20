@@ -1,3 +1,5 @@
+#[cfg(not(desktop))]
+use crate::mobile_window::MobileWindow;
 use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};

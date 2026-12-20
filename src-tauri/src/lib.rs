@@ -58,7 +58,11 @@ mod web_process;
 #[cfg(any(windows, test))]
 mod webview2;
 mod window_chrome;
+#[cfg(not(desktop))]
+mod mobile_window;
 
+#[cfg(not(desktop))]
+use crate::mobile_window::MobileWindow;
 use std::sync::Arc;
 use tauri::Manager;
 

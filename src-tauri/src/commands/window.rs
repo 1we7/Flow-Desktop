@@ -17,6 +17,7 @@ trait FullscreenWindowOps {
     fn maximize(&self) -> Result<(), String>;
 }
 
+#[cfg(desktop)]
 impl FullscreenWindowOps for WebviewWindow {
     fn is_fullscreen(&self) -> Result<bool, String> {
         WebviewWindow::is_fullscreen(self).map_err(|error| error.to_string())
@@ -36,6 +37,30 @@ impl FullscreenWindowOps for WebviewWindow {
 
     fn maximize(&self) -> Result<(), String> {
         WebviewWindow::maximize(self).map_err(|error| error.to_string())
+    }
+}
+
+/// iOS has one full-screen window: only the getters exist, and there is nothing to switch.
+#[cfg(not(desktop))]
+impl FullscreenWindowOps for WebviewWindow {
+    fn is_fullscreen(&self) -> Result<bool, String> {
+        WebviewWindow::is_fullscreen(self).map_err(|error| error.to_string())
+    }
+
+    fn is_maximized(&self) -> Result<bool, String> {
+        WebviewWindow::is_maximized(self).map_err(|error| error.to_string())
+    }
+
+    fn unmaximize(&self) -> Result<(), String> {
+        Ok(())
+    }
+
+    fn set_fullscreen(&self, _fullscreen: bool) -> Result<(), String> {
+        Ok(())
+    }
+
+    fn maximize(&self) -> Result<(), String> {
+        Ok(())
     }
 }
 

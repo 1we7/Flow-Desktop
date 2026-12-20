@@ -7,6 +7,8 @@
 //! The PNGs come from `scripts/app_icons.py`: on macOS the Dock icon, drawn on Apple's icon grid;
 //! elsewhere the window icon, which Windows shows in the taskbar and Linux on X11.
 
+#[cfg(not(desktop))]
+use crate::mobile_window::MobileWindow;
 use std::sync::{Mutex, PoisonError};
 
 use tauri::image::Image;

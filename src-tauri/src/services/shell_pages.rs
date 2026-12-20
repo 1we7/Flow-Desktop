@@ -4,6 +4,8 @@
 //! reloading the page doesn't repeat it. A restart runs with no arguments (see `relaunch`), so it
 //! doesn't either. Only these fixed pages and validated links can be named this way.
 
+#[cfg(not(desktop))]
+use crate::mobile_window::MobileWindow;
 use std::sync::{Mutex, PoisonError};
 
 use tauri::{AppHandle, Emitter, Manager};
